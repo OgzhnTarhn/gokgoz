@@ -1,6 +1,7 @@
 """AOT'tan ufuk ustu uzak ucak kareleri secer ve indirir (CDLA-Permissive-1.0, hesap gerekmez).
 
-Her ucustan en cok bir kare alinir; egitim/dogrulama/test ayrimi ucus kimligine gore yapilir.
+Her ucustan en cok iki kare alinir (biri rastgele, biri hedefin en kucuk oldugu an);
+egitim/dogrulama/test ayrimi ucus kimligine gore yapilir.
 Secim tohumla belirlidir. Kareler data/aot/img altina, liste data/aot/liste.parquet dosyasina gider.
 """
 
@@ -34,9 +35,12 @@ def sec(dizin: Path, tohum: int) -> pd.DataFrame:
     ust = pd.to_numeric(d.is_above_horizon, errors="coerce") > 0
     d["cap"] = np.hypot(d.gt_right - d.gt_left, d.gt_bottom - d.gt_top)
     aday = d[hava & ust & d.cap.between(3, 80)]
-    # Kucuk hedefler agirlikli olsun: her ucusta boyuta gore degil rastgele bir kare secilir.
-    kare = aday.sample(frac=1, random_state=tohum).drop_duplicates("flight_id")
-    anahtar = kare[["flight_id", "img_name"]]
+    # Iki secim: rastgele bir kare (genel dagilim) ve hedefin en kucuk oldugu kare (uzak hedef).
+    karisik = aday.sample(frac=1, random_state=tohum)
+    rastgele = karisik.drop_duplicates("flight_id").assign(secim="rastgele")
+    kucuk = karisik.sort_values("cap", kind="stable").drop_duplicates("flight_id")
+    kare = pd.concat([rastgele, kucuk.assign(secim="kucuk")]).drop_duplicates("img_name")
+    anahtar = kare[["flight_id", "img_name", "secim"]]
     kutu = d[d.gt_left.notna()].merge(anahtar, on=["flight_id", "img_name"])
     kutu["bolum"] = kutu.flight_id.map(bolum)
     return kutu.reset_index(drop=True)
