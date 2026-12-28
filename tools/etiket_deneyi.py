@@ -18,8 +18,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
-from gokgoz.detector import PointNet, decode, loss_fn, make_target
 
+from gokgoz.detector import PointNet, decode, loss_fn, make_target
 from gokgoz.labels import drop_flights, flight_shift, snap_to_peak
 
 ONBELLEK = Path("data/aot/onbellek")
@@ -60,39 +60,43 @@ def etiketle(d, k, kosul, tohum):
     return xy, tut
 
 
-class Havuz:
-    """Egitim parcalarini GPU'da tutar, her adimda rastgele pencere keser."""
+def parcalari_hazirla(d, k, aygit):
+    """Goruntu parcalarini bir kez keser; yerleri butun kosul ve tohumlarda aynidir."""
+    r = np.random.default_rng(1234)
+    hedef, gercek = k.hedef.to_numpy(), k[["x", "y"]].to_numpy(float)
+    parca, bilgi = [], []
+    for sira, g in k.groupby("sira").indices.items():
+        ana = g[hedef[g]][0]
+        for tur in ("hedef", "arka"):
+            if tur == "hedef":
+                m = gercek[ana] + r.uniform(-150, 150, 2)
+            else:
+                m = np.array([r.uniform(0, 2448), r.uniform(0, 2048)])
+            x0 = int(np.clip(m[0] - KIRPMA / 2, 0, 2448 - KIRPMA))
+            y0 = int(np.clip(m[1] - KIRPMA / 2, 0, 2048 - KIRPMA))
+            parca.append(np.array(d[sira, y0 : y0 + KIRPMA, x0 : x0 + KIRPMA]))
+            bilgi.append((g, x0, y0, tur == "hedef"))
+    return torch.from_numpy(np.stack(parca)).to(aygit), bilgi
 
-    def __init__(self, d, k, xy, tut, tohum, aygit):
-        r = np.random.default_rng(1234)  # Parca yerleri butun kosullarda aynidir.
-        self.r = np.random.default_rng(tohum)
-        self.parca, self.nokta, self.yoksay, self.merkez = [], [], [], []
-        hedef = k.hedef.to_numpy()
-        gercek = k[["x", "y"]].to_numpy(float)
+
+class Havuz:
+    """Ortak parcalara kosulun etiketlerini baglar, her adimda rastgele pencere keser."""
+
+    def __init__(self, parcalar, k, xy, tut, tohum, aygit):
+        self.parca, bilgi = parcalar
+        self.r, self.aygit = np.random.default_rng(tohum), aygit
+        hedef, gercek = k.hedef.to_numpy(), k[["x", "y"]].to_numpy(float)
         yari = np.maximum(k.cap.to_numpy(float), 8.0)
-        for sira, g in k.groupby("sira").indices.items():
-            ana = g[hedef[g]][0]
-            for tur in ("hedef", "arka"):
-                if tur == "hedef":
-                    m = gercek[ana] + r.uniform(-150, 150, 2)
-                else:
-                    m = np.array([r.uniform(0, 2448), r.uniform(0, 2048)])
-                x0 = int(np.clip(m[0] - KIRPMA / 2, 0, 2448 - KIRPMA))
-                y0 = int(np.clip(m[1] - KIRPMA / 2, 0, 2048 - KIRPMA))
-                self.parca.append(np.array(d[sira, y0 : y0 + KIRPMA, x0 : x0 + KIRPMA]))
-                kay = np.array([x0, y0])
-                h = g[hedef[g] & tut[g]]
-                p = xy[h] - kay
-                self.nokta.append(p[((p >= 0) & (p < KIRPMA)).all(1)])
-                o = g[~hedef[g]]
-                self.yoksay.append(np.column_stack([gercek[o] - kay, yari[o]]))
-                self.merkez.append(tur == "hedef")
-        self.parca = torch.from_numpy(np.stack(self.parca)).to(aygit)
-        self.merkez = np.flatnonzero(self.merkez)
-        self.aygit = aygit
+        self.nokta, self.yoksay = [], []
+        for g, x0, y0, _ in bilgi:
+            p = xy[g[hedef[g] & tut[g]]] - [x0, y0]
+            self.nokta.append(p[((p >= 0) & (p < KIRPMA)).all(1)])
+            o = g[~hedef[g]]
+            self.yoksay.append(np.column_stack([gercek[o] - [x0, y0], yari[o]]))
+        self.merkez = np.flatnonzero([b[3] for b in bilgi])
 
     def grup(self, n):
-        # Yari yariya: hedef cevresinden ve herhangi bir yerden pencere.
+        # %70 hedefli parcadan, %30 herhangi birinden.
         idx = np.where(
             self.r.random(n) < 0.7,
             self.r.choice(self.merkez, n),
@@ -121,7 +125,7 @@ class Havuz:
 
 def egit(havuz, tohum, adim, grup, aygit):
     torch.manual_seed(tohum)
-    m = PointNet().to(aygit).to(memory_format=torch.channels_last)
+    m = PointNet().to(aygit)
     opt = torch.optim.AdamW(m.parameters(), 2e-3, weight_decay=1e-4)
     plan = torch.optim.lr_scheduler.OneCycleLR(opt, 3e-3, total_steps=adim, pct_start=0.1)
     olcek = torch.amp.GradScaler()
@@ -130,7 +134,7 @@ def egit(havuz, tohum, adim, grup, aygit):
         x, noktalar, yoksay = havuz.grup(grup)
         h, o, mk = (t.to(aygit) for t in make_target(noktalar, PENCERE, PENCERE))
         with torch.autocast("cuda"):
-            c = m(x.to(memory_format=torch.channels_last))
+            c = m(x)
         kayip = loss_fn(c.float(), h, o, mk, yoksay)
         opt.zero_grad(set_to_none=True)
         olcek.scale(kayip).backward()
@@ -153,7 +157,7 @@ def tara(m, d, aygit):
     for i in range(len(d)):
         x = torch.from_numpy(np.array(d[i])).to(aygit)[None, None].float() / 255
         with torch.autocast("cuda"):
-            c = m(x.to(memory_format=torch.channels_last))
+            c = m(x)
         t = decode(c.float(), k=50)[0]
         t = t.cpu().numpy() if hasattr(t, "cpu") else np.asarray(t)
         cikti.append(np.column_stack([np.full(len(t), i), t]))
@@ -164,20 +168,21 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("kosul", nargs="+")
     p.add_argument("--tohum", type=int, nargs="+", default=[0, 1, 2])
-    p.add_argument("--adim", type=int, default=4000)
+    p.add_argument("--adim", type=int, default=3000)
     p.add_argument("--grup", type=int, default=32)
     p.add_argument("--bolum", default="dogrulama", choices=["dogrulama", "test"])
     p.add_argument("--cikti", type=Path, default=Path("runs/etiket"))
     a = p.parse_args()
-    aygit = "cuda"
+    aygit, parcalar = "cuda", None
+    torch.backends.cudnn.benchmark = True
     d, k = yukle("egitim")
     dt, _ = yukle(a.bolum)
     ozet_veri = hashlib.sha256((ONBELLEK / "egitim.parquet").read_bytes()).hexdigest()[:16]
     commit = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True
     ).stdout.strip()
-    for kosul in a.kosul:
-        for tohum in a.tohum:
+    for tohum in a.tohum:
+        for kosul in a.kosul:
             yer = a.cikti / f"{kosul}_s{tohum}"
             if (yer / f"tespit_{a.bolum}.npy").exists():
                 continue
@@ -191,7 +196,8 @@ def main():
             else:
                 print(kosul, "tohum", tohum, flush=True)
                 xy, tut = etiketle(d, k, kosul, tohum)
-                havuz = Havuz(d, k, xy, tut, tohum, aygit)
+                parcalar = parcalar or parcalari_hazirla(d, k, aygit)
+                havuz = Havuz(parcalar, k, xy, tut, tohum, aygit)
                 m = egit(havuz, tohum, a.adim, a.grup, aygit)
                 torch.save(m.state_dict(), model_yolu)
                 h = k.hedef.to_numpy()

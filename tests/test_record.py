@@ -4,6 +4,7 @@ import json
 import zlib
 
 import pytest
+
 from gokgoz.record import AdsbPoller, Recorder, Replay, normalize_adsblol, replay
 
 
@@ -55,7 +56,7 @@ def test_truncated_and_flipped_lines_skipped(tmp_path):
             rec.write("frame", {"i": i})
     seg = tmp_path / "seg-00000.jsonl"
     lines = seg.read_text(encoding="utf-8").splitlines()
-    lines[1] = lines[1].replace('"i":1', '"i":9')  # valid JSON, wrong CRC
+    lines[2] = lines[2].replace('"i":1', '"i":9')  # valid JSON, wrong CRC
     seg.write_text("\n".join(lines) + "\n" + '{"k":"frame","t":1.0', encoding="utf-8")
     rep = Replay(tmp_path)
     events = list(rep)
@@ -157,12 +158,13 @@ def test_poller_daily_limit_day_change_and_spread():
     assert spread.poll() == {"ok": True}
 
 
-def test_normalize_adsblol_feet_and_metres():
+def test_normalize_adsblol():
     payload = {
         "now": 1_700_000_000_000,
         "aircraft": [
             {
                 "hex": "abc123",
+                "category": "A3",
                 "lat": 40.0,
                 "lon": 29.0,
                 "alt_geom": 10000,
@@ -184,6 +186,7 @@ def test_normalize_adsblol_feet_and_metres():
         ],
     }
     a, b, c = normalize_adsblol(payload, received_t=1_700_000_000.0)
+    assert a["category"] == "A3" and b["category"] is None
     assert a["icao"] == "abc123" and a["t"] == pytest.approx(1_700_000_000.0 - 2.5)
     assert (a["lat"], a["lon"]) == (40.0, 29.0)
     assert a["h"] == pytest.approx(10000 * 0.3048) and a["baro_only"] is False
@@ -205,9 +208,6 @@ def test_normalize_adsblol_feet_and_metres():
     }
     assert b["baro_only"] is True and b["h"] == pytest.approx(5000 * 0.3048)
     assert c["baro_only"] is True and c["h"] == pytest.approx(3000 * 0.3048)
-
-
-def test_normalize_adsblol_seconds_and_skips():
     payload = {
         "now": 1_700_000_000.0,
         "aircraft": [

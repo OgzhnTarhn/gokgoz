@@ -35,6 +35,8 @@ YER = Site(39.93, 32.86, 900.0)
 G, Y = 3840, 2160
 DER = np.pi / 180
 GUNLER = [Path("data/adsb/2026-12-23.parquet"), Path("data/adsb/2026-12-20.parquet")]
+# ADR 3: katsayi bu gun gorulmeden secildi; yalniz "dogrula" olcumunde kullanilir.
+AYRI_GUN = Path("data/adsb/2026-12-21.parquet")
 _UCUS = {}
 
 
@@ -74,9 +76,9 @@ def sapma(cal, p, px):
 
 
 def tek_kalibrasyon(arg):
-    tohum, yon, saat, sahte = arg
+    tohum, yon, saat, sahte, *ayri = arg
     r = np.random.default_rng([tohum, int(yon), int(saat * 10), int(sahte * 100)])
-    f, gece = ucuslar(GUNLER[tohum % 2])
+    f, gece = ucuslar(AYRI_GUN if ayri else GUNLER[tohum % 2])
     p, tau, on = kur(r, yon)
     t0 = gece + r.uniform(8, 18 - saat) * 3600
     o = observe(f, p, tau, t0, t0 + saat * 3600, YER, SimConfig(spoof_frac=sahte), r)
@@ -172,7 +174,7 @@ def tek_saglik(arg):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("olcum", choices=["sure", "kapsama", "yon", "saglik"])
+    a.add_argument("olcum", choices=["sure", "kapsama", "dogrula", "yon", "saglik"])
     a.add_argument("--deneme", type=int, default=60)
     a.add_argument("--is", dest="is_", type=int, default=6)
     a.add_argument("--cikti", type=Path, default=Path("docs/sonuclar"))
@@ -207,9 +209,12 @@ def main():
             kosul = {
                 "sure": [(0, s, k) for k in (0.0, 0.1) for s in (0.5, 1, 2, 3, 6)],
                 "kapsama": [(0, 3, 0.0)],
+                "dogrula": [(0, 3, 0.0, True)],
                 "yon": [(y, 3, 0.0) for y in range(0, 360, 45)],
             }[a.olcum]
             is_ = [(i, *k) for k in kosul for i in range(n)]
+            if a.olcum == "dogrula":
+                is_ = [(50_000 + i, *k[1:]) for i, *k in ((x[0], *x) for x in is_)]
             sonuc = list(h.map(tek_kalibrasyon, is_, chunksize=2))
             for j, k in enumerate(kosul):
                 ad = f"yon{k[0]}_saat{k[1]}_sahte{k[2]}"

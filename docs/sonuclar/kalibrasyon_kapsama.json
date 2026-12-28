@@ -1,0 +1,28 @@
+{
+  "yon0_saat3_sahte0.0": {
+    "deneme": 400,
+    "cozulen": 400,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 30.0,
+    "medyan_mrad": 0.329,
+    "denemelerin_p90_mrad": 0.7,
+    "goruntu_p90_mrad_medyani": 0.512,
+    "bildirilen_mrad_medyani": 0.363,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 12217,
+    "kapsama_merkez": [
+      0.895,
+      [
+        0.8607,
+        0.9233
+      ]
+    ],
+    "kapsama_kose": [
+      0.878,
+      [
+        0.8413,
+        0.908
+      ]
+    ]
+  }
+}

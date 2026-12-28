@@ -2,10 +2,10 @@
 
 import numpy as np
 import pytest
-from gokgoz.tracker import Tracker, TrackerConfig, measurement, nees
 
 from gokgoz.camera import project, rotation
 from gokgoz.geo import azel_to_unit, enu_to_azel
+from gokgoz.tracker import Tracker, TrackerConfig, measurement, nees
 
 P0 = np.array([0.0, 0.0, 0.0, 3000.0, 1920.0, 1080.0, 0.0, 0.0])
 P1 = np.array([0.0, 0.0, 0.0, 3000.0, 1920.0, 1080.0, 0.05, -0.02])
@@ -163,3 +163,8 @@ def test_non_increasing_time_raises():
         tr.step(1.0, z)
     with pytest.raises(ValueError):
         tr.step(0.9, z)
+
+
+def test_measurement_behind_camera_is_nan():
+    z, H = measurement(P0, np.pi, 0.0)  # kamera kuzeye bakar, yon guney
+    assert np.isnan(z).all() and np.isnan(H).all()

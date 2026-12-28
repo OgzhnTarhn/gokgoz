@@ -15,6 +15,9 @@ from gokgoz.camera import PARAM_NAMES, angular_error, project, rotation, unproje
 from gokgoz.geo import apparent_direction
 
 ALL_NAMES = (*PARAM_NAMES, "tau")
+# Ara degerleme hatasi kalin kuyrukludur ve model kovaryansi bunu az tahmin eder.
+# Katsayi gelistirme tohumlarinda secildi, ayri bir gunun trafiginde sinandi (ADR 3).
+COV_INFLATION = 1.5
 MAX_GAP = 45.0
 MAX_SAMPLES = 25
 _STEPS = np.array([1e-5, 1e-5, 1e-5, 0.05, 0.01, 0.01, 1e-5, 1e-5])
@@ -263,7 +266,9 @@ def refine(pairs, prior, nuisance=None, site_h=0.0, max_iter=30, start=None) -> 
         if same:
             break
     cost, dof, r, _, _ = pr.evaluate(th, u)
-    cov = cov * max(1.0, float(np.median(cost[active] / np.maximum(dof[active], 1))))
+    cov = (
+        cov * COV_INFLATION * max(1.0, float(np.median(cost[active] / np.maximum(dof[active], 1))))
+    )
     names = [(trk.id, tr.icao) for trk, tr in pairs]
     sel = active[pr.idx]
     return Calibration(
