@@ -40,6 +40,7 @@ def karsilastir(py, cpp):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", type=Path, required=True)
+    p.add_argument("--genislik", type=int, default=16)
     p.add_argument("--veri", type=Path, default=Path("data/aot/onbellek/dogrulama.npy"))
     p.add_argument("--kare", type=int, default=60)
     p.add_argument("--tekrar", type=int, default=3)
@@ -47,7 +48,7 @@ def main():
     a = p.parse_args()
     d = np.load(a.veri, mmap_mode="r")
     sec = np.linspace(0, len(d) - 1, a.kare).astype(int)
-    m = PointNet()
+    m = PointNet(a.genislik)
     m.load_state_dict(torch.load(a.model, weights_only=True, map_location="cpu"))
     m.eval()
     with tempfile.TemporaryDirectory() as gecici:
