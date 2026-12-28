@@ -36,6 +36,10 @@ halkasını önceden yazılmış ölçütlerle ölçmek ve sistemin kendi hatas�
 | H3 | Etiketi tepeye oturtmanın geri kazandırdığı | ≥ %50 | %67 | geçti |
 | T-a | Kimliği hiç değişmeden izlenen uçak | ≥ %90 | %93,8 | geçti |
 | T-b | Filtrenin dürüstlüğü (NEES / serbestlik) | 0,8-1,25 | 0,95 | geçti |
+| C-a | C++ ile Python farkı (tam model) | ≤ 0,1 px; ≤ 0,001 | 0,0001 px; 0,00001 | geçti |
+| C-b | 2448x2048 kare, 4 çekirdek, p95 (tam model) | ≤ 250 ms | 525 ms | **tutmadı** |
+| C-a | C++ ile Python farkı (hızlı model) | ≤ 0,1 px; ≤ 0,001 | 0,0002 px; 0,00001 | geçti |
+| C-b | 2448x2048 kare, 4 çekirdek, p95 (hızlı model) | ≤ 250 ms | 228 ms | geçti |
 <!-- sonuc:son -->
 
 ### Ne öğrendik
@@ -63,7 +67,9 @@ Test seti, 847 gerçek kare, görüntü başına 0,1 yanlış alarm, 3 tohum. Te
 
 Dürüstlük notları: K-c ilk ölçümde tutmadı (%87,8-89,5); belirsizlik 1,5 ile büyütüldü ve hiç görülmemiş bir günde yeniden
 sınandı ([ADR 3](docs/adr/0003-kapsama-duzeltmesi.md)). H1'in farkı 0,55 puan ama %95 aralığı -3,1 ile 6,0 arası; yani 5 puanlık
-sınır kesin biçimde dışlanmış değil. 8 piksel eşiğinde 16 pikselin sıfır vermesi tanım gereğidir, bilgi veren sütunlar
+sınır kesin biçimde dışlanmış değil. Hızlı modelin 228 ms'si makine boşken ölçüldü;
+aynı bilgisayarda başka işler çalışırken p95 773 ms'ye çıktı, yani 250 ms için işlemcinin boş olması gerekir. Kural gereği
+kullanılan model hızlı olandır ([ADR 4](docs/adr/0004-hizli-model.md)). 8 piksel eşiğinde 16 pikselin sıfır vermesi tanım gereğidir, bilgi veren sütunlar
 sağdakilerdir.
 
 ## Çalıştırma

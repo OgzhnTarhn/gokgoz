@@ -1,0 +1,19 @@
+{
+  "kare": 40,
+  "boyut": [
+    2048,
+    2448
+  ],
+  "tespit": 2000,
+  "eslesmeyen": 0,
+  "en_buyuk_konum_farki_px": 0.000132,
+  "en_buyuk_puan_farki": 1.24e-05,
+  "sure": {
+    "frames": 40,
+    "timings": 120,
+    "threads": 4,
+    "p50_ms": 466.307037,
+    "p95_ms": 524.82711,
+    "max_ms": 573.632541
+  }
+}

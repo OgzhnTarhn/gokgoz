@@ -13,3 +13,8 @@ ağı daraltmak. Hedef birkaç piksel olduğu için küçültmek cismi siler.
   olur. Düşürürse tam model kalır ve C-b "tutmadı" yazılır.
 - İki modelin süresi de raporlanır. Etiket hatası deneyinin ana sonucu 16 kanallı modelledir ve değişmez.
 - Test seti iki model için de aynı tek koşuda kullanılır.
+
+## Sonuç (2026-12-28)
+Doğrulamada kayıp 1,15 puan, kural sağlandı: kullanılan model 8 kanallı. Testte kayıp 1,43 puan (%95 aralık -2,0 ile 6,0).
+Yük %20'nin altındayken p95: hızlı model 228 ms (geçti), tam model 525 ms (tutmadı). Arada yerel ortalama ONNX dosyasından
+C++ ön işlemesine taşındı; iki süre de bu halle ölçüldü. Makine doluyken hızlı modelin p95'i 773 ms idi.
