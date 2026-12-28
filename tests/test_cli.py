@@ -75,3 +75,8 @@ def test_command_line(tmp_path, capsys):
     args = ["kaydet", str(tmp_path / "k"), "--sure", "0.1", "--fps", "50"]
     cli.main(args)
     assert json.loads(capsys.readouterr().out)["events"]["frame"] >= 3
+
+
+def test_poll_interval_stays_usable_for_calibration():
+    assert cli.poll_interval(3600) == 15.0
+    assert cli.poll_interval(3 * 3600) == 24.0  # MAX_GAP 45 sn altinda

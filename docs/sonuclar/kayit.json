@@ -1,0 +1,13 @@
+{
+  "events": {
+    "session": 1,
+    "source": 1,
+    "frame": 14400,
+    "adsb": 117,
+    "end": 1
+  },
+  "bad_lines": 0,
+  "seconds": 7200.0,
+  "longest_frame_gap_s": 2.906,
+  "digest": "3dc9357ccbeadf3e9d2f92efe5e1dc744a68900dba1c569e100d8f5a76241c20"
+}

@@ -131,6 +131,11 @@ def summary(directory):
     }
 
 
+def poll_interval(duration_s, daily=500, reserve=50, shortest=15.0):
+    """Gunluk istek hakkini kayda yayar. 45 sn ustu bosluk kalibrasyonda kullanilamaz (MAX_GAP)."""
+    return max(shortest, duration_s / (daily - reserve))
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="gokgoz", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -153,7 +158,7 @@ def main(argv=None):
             lat, lon = float(os.environ["GOKGOZ_LAT"]), float(os.environ["GOKGOZ_LON"])
         except KeyError as exc:
             p.error(f"{exc.args[0]} ortam degiskeni gerekli")
-        poller = AdsbPoller(adsb_fetcher(lat, lon), spread=True)
+        poller = AdsbPoller(adsb_fetcher(lat, lon), min_interval=poll_interval(a.sure))
     record(make_source(a.kaynak, a.fps), poller, a.cikti, a.sure, a.kareleri_yaz)
     print(json.dumps(summary(a.cikti), indent=2))
 
