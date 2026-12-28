@@ -1,0 +1,62 @@
+{
+  "pd0.8_yanlis1": {
+    "sahne": 52,
+    "ucak": 81,
+    "izlenen": 81,
+    "tek_kimlik": 76,
+    "tek_kimlik_orani": 0.9383,
+    "tek_kimlik_araligi": [
+      0.8618,
+      0.9797
+    ],
+    "izlenen_sure_orani": 0.9915,
+    "nees_bolu_sd": 0.949,
+    "nees_95_disi": 0.0422,
+    "karede_sahte_iz": 0.01934
+  },
+  "pd0.6_yanlis1": {
+    "sahne": 50,
+    "ucak": 71,
+    "izlenen": 71,
+    "tek_kimlik": 70,
+    "tek_kimlik_orani": 0.9859,
+    "tek_kimlik_araligi": [
+      0.924,
+      0.9996
+    ],
+    "izlenen_sure_orani": 0.9909,
+    "nees_bolu_sd": 0.772,
+    "nees_95_disi": 0.0412,
+    "karede_sahte_iz": 0.01494
+  },
+  "pd0.8_yanlis5": {
+    "sahne": 48,
+    "ucak": 67,
+    "izlenen": 67,
+    "tek_kimlik": 63,
+    "tek_kimlik_orani": 0.9403,
+    "tek_kimlik_araligi": [
+      0.8541,
+      0.9835
+    ],
+    "izlenen_sure_orani": 0.9941,
+    "nees_bolu_sd": 0.94,
+    "nees_95_disi": 0.0468,
+    "karede_sahte_iz": 0.01935
+  },
+  "pd0.5_yanlis5": {
+    "sahne": 65,
+    "ucak": 91,
+    "izlenen": 91,
+    "tek_kimlik": 84,
+    "tek_kimlik_orani": 0.9231,
+    "tek_kimlik_araligi": [
+      0.8479,
+      0.9685
+    ],
+    "izlenen_sure_orani": 0.9843,
+    "nees_bolu_sd": 1.094,
+    "nees_95_disi": 0.0693,
+    "karede_sahte_iz": 0.02186
+  }
+}
