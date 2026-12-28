@@ -11,7 +11,10 @@ from gokgoz import geo
 
 @dataclass
 class Identity:
-    """status: known | unknown | ambiguous | pending | no_adsb."""
+    """status: known | unknown | ambiguous | unverified | pending | no_adsb.
+
+    unverified: kamera kaymis; eslesmemek artik cismin bilinmedigini gostermez.
+    """
 
     status: str
     icao: str | None
@@ -45,6 +48,7 @@ class Identifier:
         aircraft: list[dict[str, Any]],
         adsb_time: float | None,
         dir_cov: float = 1e-6,
+        calibrated: bool = True,
     ) -> dict[str, Identity]:
         """Izleri gunceller ve her iz icin kimlik sonucunu dondurur."""
         track_list = list(tracks)
@@ -151,5 +155,6 @@ class Identifier:
                 # Aday var ama hangisi oldugu belli degil: bilinmeyen cisim iddiasi yapilmaz.
                 result[tid] = Identity("ambiguous", None, best_avg[i], updates)
             else:
-                result[tid] = Identity("unknown", None, best_avg[i], updates)
+                status = "unknown" if calibrated else "unverified"
+                result[tid] = Identity(status, None, best_avg[i], updates)
         return result
