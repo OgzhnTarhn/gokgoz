@@ -1,0 +1,92 @@
+"""docs/sonuclar altindaki olcumlerden README sonuc tablosunu uretir.
+
+Tablo elle yazilmaz; olcum degisince belge de degisir. `--denetle` fark varsa hata verir.
+Ornek: uv run python tools/sonuc_tablosu.py
+"""
+
+import argparse
+import json
+import re
+from pathlib import Path
+
+SONUC = Path("docs/sonuclar")
+BAS, SON = "<!-- sonuc:bas -->", "<!-- sonuc:son -->"
+
+
+def s(v, n=2):
+    return f"{v:.{n}f}".replace(".", ",")
+
+
+def yuzde(v, n=1):
+    return "%" + s(100 * v, n)
+
+
+def oku(ad):
+    yol = SONUC / f"{ad}.json"
+    return json.loads(yol.read_text(encoding="utf-8")) if yol.exists() else None
+
+
+def satirlar():
+    def ekle(kod, ne, olcut, deger, gecti):
+        cikti.append(f"| {kod} | {ne} | {olcut} | {deger} | {'geçti' if gecti else '**tutmadı**'} |")
+
+    cikti = []
+    if v := oku("kalibrasyon_dogrula"):
+        k = v["yon0_saat3_sahte0.0"]
+        a, b = k["medyan_mrad"], k["denemelerin_p90_mrad"]
+        ekle("K-a", "3 saatte kamera yönü hatası", "medyan ≤ 1,0; p90 ≤ 2,5 mrad",
+             f"{s(a)}; {s(b)} mrad", a <= 1 and b <= 2.5)  # fmt: skip
+        if y := oku("kalibrasyon_sure"):
+            m = y["yon0_saat3_sahte0.1"]["medyan_mrad"]
+            ekle("K-b", "Uçuşların %10'u sahte konumlu", "medyan ≤ 1,5 mrad", f"{s(m)} mrad", m <= 1.5)
+        c = [k["kapsama_merkez"][0], k["kapsama_kose"][0]]
+        ekle("K-c", "Bildirilen %95 bölgenin gerçek kapsaması", "%90-99",
+             f"merkez {yuzde(c[0])}, köşe {yuzde(c[1])}", all(0.9 <= x <= 0.99 for x in c))  # fmt: skip
+    if v := oku("kalibrasyon_saglik"):
+        m, y = v["kayma_0.5"]["ucak_medyan"], v["kaymasiz"]
+        ekle("K-d", "0,5° kaymayı fark etme; yanlış alarm", "≤ 5 uçak; ≤ 1 / 7 gün",
+             f"{s(m, 0)} uçak; {s(y['yedi_gunde'])} (üst sınır {s(y['yedi_gunde_ust_sinir_95'])})",
+             m <= 5 and y["yedi_gunde"] <= 1)  # fmt: skip
+    if v := oku("etiket_test"):
+        k, f = v["kosullar"], v["temizden_kayip"]
+        t, h = k["temiz"]["recall_8px"], k["tophat"]["recall_8px"]
+        ekle("D-a", "Dedektör, klasik yönteme göre (test seti)", "≥ 10 puan fark",
+             f"{yuzde(t)} ve {yuzde(h)}", t - h >= 0.1)  # fmt: skip
+        x = f["sabit4"]["fark_puan"]
+        ekle("H1", "4 piksel sabit etiket kaymasının bedeli", "< 5 puan", f"{s(x, 1)} puan", x < 5)
+        x = f["sabit16"]["fark_puan"]
+        ekle("H2", "16 piksel sabit etiket kaymasının bedeli", "> 20 puan", f"{s(x, 1)} puan", x > 20)
+        g = 1 - f["sabit16+tepe"]["fark_puan"] / x if x else 0
+        ekle("H3", "Etiketi tepeye oturtmanın geri kazandırdığı", "≥ %50", yuzde(g, 0), g >= 0.5)
+    if v := oku("izleme"):
+        k = v["pd0.8_yanlis1"]
+        ekle("T-a", "Kimliği hiç değişmeden izlenen uçak", "≥ %90", yuzde(k["tek_kimlik_orani"]),
+             k["tek_kimlik_orani"] >= 0.9)  # fmt: skip
+        ekle("T-b", "Filtrenin dürüstlüğü (NEES / serbestlik)", "0,8-1,25", s(k["nees_bolu_sd"]),
+             0.8 <= k["nees_bolu_sd"] <= 1.25)  # fmt: skip
+    for ad, kod in (("cpp", "tam model"), ("cpp_hizli", "hızlı model")):
+        if v := oku(ad):
+            a, b = v["en_buyuk_konum_farki_px"], v["en_buyuk_puan_farki"]
+            ekle("C-a", f"C++ ile Python farkı ({kod})", "≤ 0,1 px; ≤ 0,001",
+                 f"{s(a, 4)} px; {s(b, 5)}", a <= 0.1 and b <= 1e-3 and v["eslesmeyen"] == 0)  # fmt: skip
+            p = v["sure"]["p95_ms"]
+            ekle("C-b", f"2448x2048 kare, 4 çekirdek, p95 ({kod})", "≤ 250 ms", f"{s(p, 0)} ms", p <= 250)
+    return cikti
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__)
+    a.add_argument("--denetle", action="store_true")
+    denetle = a.parse_args().denetle
+    tablo = "\n".join(["| Kod | Ölçüm | Ölçüt | Sonuç | |", "|---|---|---|---|---|", *satirlar()])
+    yol = Path("README.md")
+    eski = yol.read_text(encoding="utf-8")
+    yeni = re.sub(f"{BAS}.*?{SON}", lambda _: f"{BAS}\n{tablo}\n{SON}", eski, flags=re.S)
+    if denetle and yeni != eski:
+        raise SystemExit("README tablosu ölçümlerle uyuşmuyor: tools/sonuc_tablosu.py çalıştırın")
+    yol.write_text(yeni, encoding="utf-8", newline="\n")
+    print(f"{len(satirlar())} satır yazıldı".encode("ascii", "replace").decode())
+
+
+if __name__ == "__main__":
+    main()
