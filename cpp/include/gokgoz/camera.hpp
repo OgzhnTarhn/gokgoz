@@ -23,7 +23,7 @@ public:
         Eigen::Matrix2d h;  ///< d(u,v)/d(az,el), analitik
     };
 
-    /// (az, el) yonunun pikseli ve analitik turevi; gorunmuyorsa bos.
+    /// (az, el) yonunun pikseli ve analitik turevi; yalniz kamera arkasi (z <= 1e-6) icin bos.
     [[nodiscard]] std::optional<Measurement> measure(double az, double el) const;
 
     [[nodiscard]] const Eigen::Matrix3d& rotation() const { return rot_; }

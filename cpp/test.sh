@@ -1,11 +1,10 @@
 #!/bin/sh
-# Docker icinde derler ve testleri kosar. Kullanim: cpp/test.sh [etiket] [ek cmake secenekleri]
+# Docker icinde derler ve testleri kosar. Kullanim: cpp/test.sh [modul] [ek cmake secenekleri]
+# Modul bos ("") ise her sey derlenir.
 set -e
 B=/tmp/build
-FILTER="${1:-}"
+ONLY="${1:-}"
 [ $# -gt 0 ] && shift
-cmake -S /src/cpp -B $B -G Ninja "$@" > /tmp/cmake.log || { cat /tmp/cmake.log; exit 1; }
-cmake --build $B --target gokgoz_tests gokgoz_run 2>&1 | tail -60
-[ -x $B/gokgoz_tests ] || exit 1
-ninja -C $B gokgoz_tests gokgoz_run > /dev/null
-$B/gokgoz_tests $FILTER
+cmake -S /src/cpp -B $B -G Ninja -DONLY="$ONLY" "$@" > /tmp/cmake.log 2>&1 || { cat /tmp/cmake.log; exit 1; }
+ninja -C $B > /tmp/build.log 2>&1 || { grep -v "^\[" /tmp/build.log | head -80; exit 1; }
+$B/gokgoz_tests
