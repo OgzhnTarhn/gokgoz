@@ -82,6 +82,9 @@ class Identifier:
             d_el = el[:, None] - el_p[None, :]
             diff = np.stack([d_az * cos_el[:, None], d_el], axis=-1)
 
+            # P azimut acisindadir; fark ise yay uzunlugunda (cos el ile kisalir).
+            olcek = np.stack([cos_el, np.ones_like(cos_el)], axis=-1)
+            p_pos = p_pos * olcek[:, :, None] * olcek[:, None, :]
             eye = np.eye(2)
             cov = (
                 p_pos[:, None, :, :]
