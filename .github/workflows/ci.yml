@@ -26,6 +26,7 @@ jobs:
       - run: uv pip install onnx onnxruntime
       - run: uv run --no-sync ruff check src tests tools
       - run: uv run --no-sync pytest -q
+      - run: uv run --no-sync python tools/sonuc_tablosu.py --denetle
 
   arayuz:
     runs-on: ubuntu-latest
@@ -52,3 +53,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t gokgoz-cpp -f docker/cpp.Dockerfile docker
       - run: tools/cpp_test.sh
+      - name: Bellek ve tanimsiz davranis denetimi
+        run: tools/cpp_test.sh "" -DGOKGOZ_SANITIZE=ON
