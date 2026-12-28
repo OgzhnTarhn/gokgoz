@@ -1,0 +1,750 @@
+{
+  "bolum": "test",
+  "kare": 847,
+  "fppi": 0.1,
+  "kosullar": {
+    "tophat": {
+      "tohum": 1,
+      "recall_4px": 0.002,
+      "recall_4px_tohumlar": [
+        0.002
+      ],
+      "recall_8px": 0.002,
+      "recall_8px_tohumlar": [
+        0.002
+      ],
+      "recall_16px": 0.002,
+      "recall_16px_tohumlar": [
+        0.002
+      ],
+      "recall_32px": 0.002,
+      "recall_32px_tohumlar": [
+        0.002
+      ],
+      "recall_8px_fppi_0.01": 0.0,
+      "recall_8px_fppi_1": 0.0174,
+      "recall_8px_fppi_10": 0.1861,
+      "recall_8px_aralik": [
+        0.0,
+        0.006
+      ],
+      "recall_8px_boyut_0-8": 0.0,
+      "recall_8px_boyut_8-16": 0.0022,
+      "recall_8px_boyut_16+": 0.002,
+      "ortalama_kayma_px": [
+        -0.49,
+        0.03
+      ],
+      "medyan_uzaklik_px": 0.68
+    },
+    "eksik50": {
+      "tohum": 3,
+      "recall_4px": 0.2134,
+      "recall_4px_tohumlar": [
+        0.272,
+        0.181,
+        0.1871
+      ],
+      "recall_8px": 0.2137,
+      "recall_8px_tohumlar": [
+        0.273,
+        0.181,
+        0.1871
+      ],
+      "recall_16px": 0.214,
+      "recall_16px_tohumlar": [
+        0.273,
+        0.181,
+        0.1881
+      ],
+      "recall_32px": 0.214,
+      "recall_32px_tohumlar": [
+        0.273,
+        0.181,
+        0.1881
+      ],
+      "recall_8px_fppi_0.01": 0.0453,
+      "recall_8px_fppi_1": 0.6622,
+      "recall_8px_fppi_10": 0.8422,
+      "recall_8px_aralik": [
+        0.2168,
+        0.3569
+      ],
+      "recall_8px_boyut_0-8": 0.1351,
+      "recall_8px_boyut_8-16": 0.1993,
+      "recall_8px_boyut_16+": 0.2325,
+      "ortalama_kayma_px": [
+        0.06,
+        -0.02
+      ],
+      "medyan_uzaklik_px": 0.82
+    },
+    "rastgele16+tepe": {
+      "tohum": 3,
+      "recall_4px": 0.3194,
+      "recall_4px_tohumlar": [
+        0.2986,
+        0.3569,
+        0.3027
+      ],
+      "recall_8px": 0.3514,
+      "recall_8px_tohumlar": [
+        0.3231,
+        0.3998,
+        0.3313
+      ],
+      "recall_16px": 0.3517,
+      "recall_16px_tohumlar": [
+        0.3241,
+        0.3998,
+        0.3313
+      ],
+      "recall_32px": 0.3517,
+      "recall_32px_tohumlar": [
+        0.3241,
+        0.3998,
+        0.3313
+      ],
+      "recall_8px_fppi_0.01": 0.1462,
+      "recall_8px_fppi_1": 0.5924,
+      "recall_8px_fppi_10": 0.7195,
+      "recall_8px_aralik": [
+        0.276,
+        0.3816
+      ],
+      "recall_8px_boyut_0-8": 0.2252,
+      "recall_8px_boyut_8-16": 0.2434,
+      "recall_8px_boyut_16+": 0.4577,
+      "ortalama_kayma_px": [
+        -0.07,
+        0.18
+      ],
+      "medyan_uzaklik_px": 0.99
+    },
+    "rastgele16": {
+      "tohum": 3,
+      "recall_4px": 0.0,
+      "recall_4px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_8px": 0.0,
+      "recall_8px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_16px": 0.0262,
+      "recall_16px_tohumlar": [
+        0.0174,
+        0.0266,
+        0.0348
+      ],
+      "recall_32px": 0.062,
+      "recall_32px_tohumlar": [
+        0.0593,
+        0.0695,
+        0.0573
+      ],
+      "recall_8px_fppi_0.01": 0.0,
+      "recall_8px_fppi_1": 0.0003,
+      "recall_8px_fppi_10": 0.002,
+      "recall_8px_aralik": [
+        0.0,
+        0.002
+      ],
+      "recall_8px_boyut_0-8": 0.0,
+      "recall_8px_boyut_8-16": 0.0,
+      "recall_8px_boyut_16+": 0.0,
+      "ortalama_kayma_px": [
+        0.76,
+        -2.87
+      ],
+      "medyan_uzaklik_px": 16.12
+    },
+    "rastgele8": {
+      "tohum": 3,
+      "recall_4px": 0.0,
+      "recall_4px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_8px": 0.0262,
+      "recall_8px_tohumlar": [
+        0.0317,
+        0.0184,
+        0.0286
+      ],
+      "recall_16px": 0.0763,
+      "recall_16px_tohumlar": [
+        0.0859,
+        0.0685,
+        0.0746
+      ],
+      "recall_32px": 0.077,
+      "recall_32px_tohumlar": [
+        0.0859,
+        0.0706,
+        0.0746
+      ],
+      "recall_8px_fppi_0.01": 0.0031,
+      "recall_8px_fppi_1": 0.258,
+      "recall_8px_fppi_10": 0.7607,
+      "recall_8px_aralik": [
+        0.0161,
+        0.0437
+      ],
+      "recall_8px_boyut_0-8": 0.018,
+      "recall_8px_boyut_8-16": 0.0322,
+      "recall_8px_boyut_16+": 0.0215,
+      "ortalama_kayma_px": [
+        1.0,
+        0.87
+      ],
+      "medyan_uzaklik_px": 8.04
+    },
+    "sabit16+tepe": {
+      "tohum": 3,
+      "recall_4px": 0.3224,
+      "recall_4px_tohumlar": [
+        0.365,
+        0.319,
+        0.2832
+      ],
+      "recall_8px": 0.3834,
+      "recall_8px_tohumlar": [
+        0.41,
+        0.365,
+        0.3753
+      ],
+      "recall_16px": 0.4012,
+      "recall_16px_tohumlar": [
+        0.4192,
+        0.3885,
+        0.3957
+      ],
+      "recall_32px": 0.4196,
+      "recall_32px_tohumlar": [
+        0.4325,
+        0.4059,
+        0.4202
+      ],
+      "recall_8px_fppi_0.01": 0.1844,
+      "recall_8px_fppi_1": 0.5828,
+      "recall_8px_fppi_10": 0.7048,
+      "recall_8px_aralik": [
+        0.3579,
+        0.4565
+      ],
+      "recall_8px_boyut_0-8": 0.1622,
+      "recall_8px_boyut_8-16": 0.2674,
+      "recall_8px_boyut_16+": 0.504,
+      "ortalama_kayma_px": [
+        -0.86,
+        -0.2
+      ],
+      "medyan_uzaklik_px": 1.06
+    },
+    "sabit16": {
+      "tohum": 3,
+      "recall_4px": 0.0,
+      "recall_4px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_8px": 0.0,
+      "recall_8px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_16px": 0.0781,
+      "recall_16px_tohumlar": [
+        0.089,
+        0.0838,
+        0.0613
+      ],
+      "recall_32px": 0.5692,
+      "recall_32px_tohumlar": [
+        0.5593,
+        0.5552,
+        0.593
+      ],
+      "recall_8px_fppi_0.01": 0.0,
+      "recall_8px_fppi_1": 0.0,
+      "recall_8px_fppi_10": 0.0007,
+      "recall_8px_aralik": [
+        0.0,
+        0.0
+      ],
+      "recall_8px_boyut_0-8": 0.0,
+      "recall_8px_boyut_8-16": 0.0,
+      "recall_8px_boyut_16+": 0.0,
+      "recall_8px_kayma_geri_alinmis": 0.5866,
+      "ortalama_kayma_px": [
+        -10.42,
+        -12.1
+      ],
+      "medyan_uzaklik_px": 16.01
+    },
+    "sabit2": {
+      "tohum": 3,
+      "recall_4px": 0.5644,
+      "recall_4px_tohumlar": [
+        0.593,
+        0.5521,
+        0.5481
+      ],
+      "recall_8px": 0.5873,
+      "recall_8px_tohumlar": [
+        0.6115,
+        0.5798,
+        0.5706
+      ],
+      "recall_16px": 0.5873,
+      "recall_16px_tohumlar": [
+        0.6115,
+        0.5798,
+        0.5706
+      ],
+      "recall_32px": 0.5873,
+      "recall_32px_tohumlar": [
+        0.6115,
+        0.5798,
+        0.5706
+      ],
+      "recall_8px_fppi_0.01": 0.21,
+      "recall_8px_fppi_1": 0.8105,
+      "recall_8px_fppi_10": 0.8828,
+      "recall_8px_aralik": [
+        0.5533,
+        0.6643
+      ],
+      "recall_8px_boyut_0-8": 0.1622,
+      "recall_8px_boyut_8-16": 0.5468,
+      "recall_8px_boyut_16+": 0.6552,
+      "recall_8px_kayma_geri_alinmis": 0.5873,
+      "ortalama_kayma_px": [
+        -1.31,
+        -1.46
+      ],
+      "medyan_uzaklik_px": 2.1
+    },
+    "sabit32": {
+      "tohum": 3,
+      "recall_4px": 0.0,
+      "recall_4px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_8px": 0.0,
+      "recall_8px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_16px": 0.0,
+      "recall_16px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_32px": 0.0753,
+      "recall_32px_tohumlar": [
+        0.0859,
+        0.0941,
+        0.046
+      ],
+      "recall_8px_fppi_0.01": 0.0,
+      "recall_8px_fppi_1": 0.0,
+      "recall_8px_fppi_10": 0.0,
+      "recall_8px_aralik": [
+        0.0,
+        0.0
+      ],
+      "recall_8px_boyut_0-8": 0.0,
+      "recall_8px_boyut_8-16": 0.0,
+      "recall_8px_boyut_16+": 0.0,
+      "recall_8px_kayma_geri_alinmis": 0.5781,
+      "ortalama_kayma_px": [
+        -20.49,
+        -23.78
+      ],
+      "medyan_uzaklik_px": 31.51
+    },
+    "sabit4": {
+      "tohum": 3,
+      "recall_4px": 0.0774,
+      "recall_4px_tohumlar": [
+        0.0941,
+        0.0654,
+        0.0726
+      ],
+      "recall_8px": 0.5658,
+      "recall_8px_tohumlar": [
+        0.5879,
+        0.546,
+        0.5634
+      ],
+      "recall_16px": 0.5671,
+      "recall_16px_tohumlar": [
+        0.591,
+        0.547,
+        0.5634
+      ],
+      "recall_32px": 0.5671,
+      "recall_32px_tohumlar": [
+        0.591,
+        0.547,
+        0.5634
+      ],
+      "recall_8px_fppi_0.01": 0.1881,
+      "recall_8px_fppi_1": 0.79,
+      "recall_8px_fppi_10": 0.8841,
+      "recall_8px_aralik": [
+        0.5074,
+        0.6368
+      ],
+      "recall_8px_boyut_0-8": 0.1982,
+      "recall_8px_boyut_8-16": 0.5371,
+      "recall_8px_boyut_16+": 0.619,
+      "recall_8px_kayma_geri_alinmis": 0.5671,
+      "ortalama_kayma_px": [
+        -2.61,
+        -2.99
+      ],
+      "medyan_uzaklik_px": 4.03
+    },
+    "sabit8": {
+      "tohum": 3,
+      "recall_4px": 0.0,
+      "recall_4px_tohumlar": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "recall_8px": 0.0743,
+      "recall_8px_tohumlar": [
+        0.0838,
+        0.0757,
+        0.0634
+      ],
+      "recall_16px": 0.5808,
+      "recall_16px_tohumlar": [
+        0.592,
+        0.5736,
+        0.5767
+      ],
+      "recall_32px": 0.5808,
+      "recall_32px_tohumlar": [
+        0.592,
+        0.5736,
+        0.5767
+      ],
+      "recall_8px_fppi_0.01": 0.0075,
+      "recall_8px_fppi_1": 0.3586,
+      "recall_8px_fppi_10": 0.4076,
+      "recall_8px_aralik": [
+        0.0592,
+        0.1117
+      ],
+      "recall_8px_boyut_0-8": 0.0,
+      "recall_8px_boyut_8-16": 0.0779,
+      "recall_8px_boyut_16+": 0.0766,
+      "recall_8px_kayma_geri_alinmis": 0.5808,
+      "ortalama_kayma_px": [
+        -5.16,
+        -6.05
+      ],
+      "medyan_uzaklik_px": 7.99
+    },
+    "temiz+tepe": {
+      "tohum": 3,
+      "recall_4px": 0.5702,
+      "recall_4px_tohumlar": [
+        0.5706,
+        0.5767,
+        0.5634
+      ],
+      "recall_8px": 0.5944,
+      "recall_8px_tohumlar": [
+        0.5971,
+        0.6033,
+        0.5828
+      ],
+      "recall_16px": 0.5944,
+      "recall_16px_tohumlar": [
+        0.5971,
+        0.6033,
+        0.5828
+      ],
+      "recall_32px": 0.5944,
+      "recall_32px_tohumlar": [
+        0.5971,
+        0.6033,
+        0.5828
+      ],
+      "recall_8px_fppi_0.01": 0.2512,
+      "recall_8px_fppi_1": 0.789,
+      "recall_8px_fppi_10": 0.8807,
+      "recall_8px_aralik": [
+        0.529,
+        0.6534
+      ],
+      "recall_8px_boyut_0-8": 0.1892,
+      "recall_8px_boyut_8-16": 0.5356,
+      "recall_8px_boyut_16+": 0.6774,
+      "ortalama_kayma_px": [
+        -0.16,
+        0.18
+      ],
+      "medyan_uzaklik_px": 0.92
+    },
+    "temiz": {
+      "tohum": 3,
+      "recall_4px": 0.5695,
+      "recall_4px_tohumlar": [
+        0.5573,
+        0.5798,
+        0.5716
+      ],
+      "recall_8px": 0.5712,
+      "recall_8px_tohumlar": [
+        0.5583,
+        0.5838,
+        0.5716
+      ],
+      "recall_16px": 0.5716,
+      "recall_16px_tohumlar": [
+        0.5593,
+        0.5838,
+        0.5716
+      ],
+      "recall_32px": 0.5716,
+      "recall_32px_tohumlar": [
+        0.5593,
+        0.5838,
+        0.5716
+      ],
+      "recall_8px_fppi_0.01": 0.2376,
+      "recall_8px_fppi_1": 0.7999,
+      "recall_8px_fppi_10": 0.8889,
+      "recall_8px_aralik": [
+        0.501,
+        0.6096
+      ],
+      "recall_8px_boyut_0-8": 0.1351,
+      "recall_8px_boyut_8-16": 0.5356,
+      "recall_8px_boyut_16+": 0.6358,
+      "ortalama_kayma_px": [
+        0.03,
+        0.01
+      ],
+      "medyan_uzaklik_px": 0.78
+    },
+    "temiz_w8": {
+      "tohum": 3,
+      "recall_4px": 0.5491,
+      "recall_4px_tohumlar": [
+        0.546,
+        0.5573,
+        0.544
+      ],
+      "recall_8px": 0.5569,
+      "recall_8px_tohumlar": [
+        0.5491,
+        0.5675,
+        0.5542
+      ],
+      "recall_16px": 0.5569,
+      "recall_16px_tohumlar": [
+        0.5491,
+        0.5675,
+        0.5542
+      ],
+      "recall_32px": 0.5569,
+      "recall_32px_tohumlar": [
+        0.5491,
+        0.5675,
+        0.5542
+      ],
+      "recall_8px_fppi_0.01": 0.2481,
+      "recall_8px_fppi_1": 0.7856,
+      "recall_8px_fppi_10": 0.877,
+      "recall_8px_aralik": [
+        0.4975,
+        0.6008
+      ],
+      "recall_8px_boyut_0-8": 0.1532,
+      "recall_8px_boyut_8-16": 0.5176,
+      "recall_8px_boyut_16+": 0.6223,
+      "ortalama_kayma_px": [
+        -0.0,
+        0.08
+      ],
+      "medyan_uzaklik_px": 0.79
+    }
+  },
+  "temizden_kayip": {
+    "tophat": {
+      "fark_puan": 56.92,
+      "tohum_farklari": [
+        55.62,
+        58.18,
+        56.95
+      ],
+      "aralik_tohum_ortalamasi": [
+        51.11,
+        62.66
+      ]
+    },
+    "eksik50": {
+      "fark_puan": 35.75,
+      "tohum_farklari": [
+        28.53,
+        40.29,
+        38.45
+      ],
+      "aralik_tohum_ortalamasi": [
+        29.68,
+        40.95
+      ]
+    },
+    "rastgele16+tepe": {
+      "fark_puan": 21.98,
+      "tohum_farklari": [
+        23.52,
+        18.4,
+        24.03
+      ],
+      "aralik_tohum_ortalamasi": [
+        17.26,
+        27.25
+      ]
+    },
+    "rastgele16": {
+      "fark_puan": 57.12,
+      "tohum_farklari": [
+        55.83,
+        58.38,
+        57.16
+      ],
+      "aralik_tohum_ortalamasi": [
+        51.28,
+        62.89
+      ]
+    },
+    "rastgele8": {
+      "fark_puan": 54.5,
+      "tohum_farklari": [
+        52.66,
+        56.54,
+        54.29
+      ],
+      "aralik_tohum_ortalamasi": [
+        48.75,
+        60.35
+      ]
+    },
+    "sabit16+tepe": {
+      "fark_puan": 18.78,
+      "tohum_farklari": [
+        14.83,
+        21.88,
+        19.63
+      ],
+      "aralik_tohum_ortalamasi": [
+        14.04,
+        24.45
+      ]
+    },
+    "sabit16": {
+      "fark_puan": 57.12,
+      "tohum_farklari": [
+        55.83,
+        58.38,
+        57.16
+      ],
+      "aralik_tohum_ortalamasi": [
+        51.28,
+        62.89
+      ]
+    },
+    "sabit2": {
+      "fark_puan": -1.6,
+      "tohum_farklari": [
+        -5.32,
+        0.41,
+        0.1
+      ],
+      "aralik_tohum_ortalamasi": [
+        -5.44,
+        2.29
+      ]
+    },
+    "sabit32": {
+      "fark_puan": 57.12,
+      "tohum_farklari": [
+        55.83,
+        58.38,
+        57.16
+      ],
+      "aralik_tohum_ortalamasi": [
+        51.28,
+        62.89
+      ]
+    },
+    "sabit4": {
+      "fark_puan": 0.55,
+      "tohum_farklari": [
+        -2.97,
+        3.78,
+        0.82
+      ],
+      "aralik_tohum_ortalamasi": [
+        -3.11,
+        6.04
+      ]
+    },
+    "sabit8": {
+      "fark_puan": 49.69,
+      "tohum_farklari": [
+        47.44,
+        50.82,
+        50.82
+      ],
+      "aralik_tohum_ortalamasi": [
+        43.63,
+        55.75
+      ]
+    },
+    "temiz+tepe": {
+      "fark_puan": -2.32,
+      "tohum_farklari": [
+        -3.89,
+        -1.94,
+        -1.12
+      ],
+      "aralik_tohum_ortalamasi": [
+        -5.92,
+        1.45
+      ]
+    },
+    "temiz_w8": {
+      "fark_puan": 1.43,
+      "tohum_farklari": [
+        0.92,
+        1.64,
+        1.74
+      ],
+      "aralik_tohum_ortalamasi": [
+        -2.0,
+        6.01
+      ]
+    }
+  }
+}

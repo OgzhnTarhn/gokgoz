@@ -24,3 +24,4 @@ out/
 .konsey/
 .feza/
 next-env.d.ts
+!modeller/*.onnx

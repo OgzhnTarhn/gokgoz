@@ -30,11 +30,41 @@ halkasını önceden yazılmış ölçütlerle ölçmek ve sistemin kendi hatas�
 | K-b | Uçuşların %10'u sahte konumlu | medyan ≤ 1,5 mrad | 0,32 mrad | geçti |
 | K-c | Bildirilen %95 bölgenin gerçek kapsaması | %90-99 | merkez %96,7, köşe %94,2 | geçti |
 | K-d | 0,5° kaymayı fark etme; yanlış alarm | ≤ 5 uçak; ≤ 1 / 7 gün | 3 uçak; 0,36 (üst sınır 0,53) | geçti |
+| D-a | Dedektör, klasik yönteme göre (test seti) | ≥ 10 puan fark | %57,1 ve %0,2 | geçti |
+| H1 | 4 piksel sabit etiket kaymasının bedeli | < 5 puan | 0,6 puan | geçti |
+| H2 | 16 piksel sabit etiket kaymasının bedeli | > 20 puan | 57,1 puan | geçti |
+| H3 | Etiketi tepeye oturtmanın geri kazandırdığı | ≥ %50 | %67 | geçti |
 | T-a | Kimliği hiç değişmeden izlenen uçak | ≥ %90 | %93,8 | geçti |
 | T-b | Filtrenin dürüstlüğü (NEES / serbestlik) | 0,8-1,25 | 0,95 | geçti |
 <!-- sonuc:son -->
 
-<!-- bulgu -->
+### Ne öğrendik
+
+Test seti, 847 gerçek kare, görüntü başına 0,1 yanlış alarm, 3 tohum. Test etiketi her koşulda temizdir.
+
+| Eğitim etiketi | Bulunan cisim (≤ 8 px) | ≤ 32 px | Bilinen kayma geri çıkarılınca (≤ 8 px) |
+|---|---|---|---|
+| Temiz | %57,1 | %57,2 | |
+| 4 px, hep aynı yöne | %56,6 | %56,7 | %56,7 |
+| 8 px, hep aynı yöne | %7,4 | %58,1 | %58,1 |
+| 16 px, hep aynı yöne | %0,0 | %56,9 | %58,7 |
+| 8 px, uçuştan uçuşa değişen yön | %2,6 | %7,7 | çıkarılamaz |
+| 16 px, sabit, görüntüdeki tepeye oturtulmuş | %38,3 | %42,0 | |
+| Uçuşların yarısı etiketsiz | %21,4 | %21,4 | |
+
+1. **Sabit kayma cismi değil, yerini bozar.** 16 piksel kayık etiketle eğitilen model cisimleri yine buluyor, hepsini 16
+   piksel yanda gösteriyor. Kayma bilinirse kayıp geri gelir.
+2. **Asıl zararı tutarsız kayma verir.** Yön uçuştan uçuşa değişince 8 piksel bile modeli çökertir.
+3. **Etiketsiz uçak pahalı.** Uçuşların yarısını etiketlememek yaklaşık 36 puan kaybettirir; model onları arka plan sayar.
+4. **Zincir kapanıyor.** Benzetim kamerasında 1 mrad yaklaşık 3 pikseldir. 3 saatlik kalibrasyonun medyan hatası (0,32 mrad)
+   1 piksel eder, etkisiz bölgede kalır. 0,5° kamera kayması ise yaklaşık 26 pikseldir ve etiketi kullanılmaz yapar.
+5. **Zayıf nokta 0,1°.** Yaklaşık 5 piksellik bu kayma, etiketin bozulmaya başladığı 4-8 piksel aralığındadır, ama izleyici onu bir günde 60 denemenin yalnız
+   32'sinde fark etti.
+
+Dürüstlük notları: K-c ilk ölçümde tutmadı (%87,8-89,5); belirsizlik 1,5 ile büyütüldü ve hiç görülmemiş bir günde yeniden
+sınandı ([ADR 3](docs/adr/0003-kapsama-duzeltmesi.md)). H1'in farkı 0,55 puan ama %95 aralığı -3,1 ile 6,0 arası; yani 5 puanlık
+sınır kesin biçimde dışlanmış değil. 8 piksel eşiğinde 16 pikselin sıfır vermesi tanım gereğidir, bilgi veren sütunlar
+sağdakilerdir.
 
 ## Çalıştırma
 
@@ -70,7 +100,8 @@ C++ testleri: önce `docker build -t gokgoz-cpp -f docker/cpp.Dockerfile docker`
 
 - Benzetim kamerası gerçek merceğin, sisin, titreşimin ve bulutun hatasını içermez. Trafik sayıları üst sınırdır.
 - Dedektör, havadan çekilmiş gri görüntüyle eğitildi. Yerdeki renkli kamerada yeniden ölçülmesi gerekir.
-- Uçakların çoğu tek yönden geçiyorsa hata büyür: güneybatıya bakan kamerada kuzeyin birkaç katı.
+- Trafik azsa hata büyür: güneybatıya bakan kamerada 3 saatlik hata kuzeyin 4 katı ve 56 çözümün 2'si fark edilmeden yanlış.
+- Tespit ve takip gerçek videoda birlikte ölçülmedi; takip sonuçları benzetim tespitleriyledir.
 - Tek kamera uzaklık ölçemez. Uzaklık yalnız uçağın kendi yayınından gelir.
 - "Bilinmeyen cisim", yalnız "bu yönde yayın yapan uçak bulunamadı" demektir.
 - Saha adımları: [docs/SAHA_KAYDI.md](docs/SAHA_KAYDI.md).
