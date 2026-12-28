@@ -57,7 +57,10 @@ class PointNet(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """(B,1,H,W) goruntuden (B,3,H/4,W/4) isi/ofset uretir."""
-        local = F.avg_pool2d(x, 31, stride=1, padding=15, count_include_pad=False)
+        # 31x31 ortalama iki tek boyutlu adimda alinir: sonuc ayni, ONNX Runtime'da genis
+        # goruntude toplam sure dortte bire iner.
+        local = F.avg_pool2d(x, (31, 1), stride=1, padding=(15, 0), count_include_pad=False)
+        local = F.avg_pool2d(local, (1, 31), stride=1, padding=(0, 15), count_include_pad=False)
         x = (x - local) * 8.0
         x = self.stem(x)
         x = self.blocks(x)
