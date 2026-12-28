@@ -1,0 +1,23 @@
+# Kisisel bilgi, ham kayit ve konum asla depoya girmez
+ozel/
+data/
+.env
+.env.*
+!.env.example
+
+# Uretilen dosyalar
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.orkestra/
+build/
+runs/
+*.pt
+*.onnx
+*.mp4
+node_modules/
+.next/
+out/
+*.tsbuildinfo
