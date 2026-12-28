@@ -22,3 +22,5 @@ node_modules/
 out/
 *.tsbuildinfo
 .konsey/
+.feza/
+next-env.d.ts
