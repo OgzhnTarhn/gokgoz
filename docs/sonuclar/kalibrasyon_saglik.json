@@ -1,44 +1,44 @@
 {
   "kayma_0.05": {
-    "deneme": 40,
-    "bir_gunde_bulunan": 4,
+    "deneme": 60,
+    "bir_gunde_bulunan": 6,
     "ucak_medyan": null,
     "ucak_p90": null,
-    "dakika_medyan": 328.2
+    "dakika_medyan": 329.8
   },
   "kayma_0.1": {
-    "deneme": 40,
-    "bir_gunde_bulunan": 26,
-    "ucak_medyan": 41.5,
+    "deneme": 60,
+    "bir_gunde_bulunan": 32,
+    "ucak_medyan": 83.5,
     "ucak_p90": null,
-    "dakika_medyan": 236.4
+    "dakika_medyan": 239.2
   },
   "kayma_0.2": {
-    "deneme": 40,
-    "bir_gunde_bulunan": 40,
-    "ucak_medyan": 6.0,
-    "ucak_p90": 9.0,
-    "dakika_medyan": 63.2
+    "deneme": 60,
+    "bir_gunde_bulunan": 60,
+    "ucak_medyan": 6.5,
+    "ucak_p90": 10.0,
+    "dakika_medyan": 63.3
   },
   "kayma_0.5": {
-    "deneme": 40,
-    "bir_gunde_bulunan": 40,
+    "deneme": 60,
+    "bir_gunde_bulunan": 60,
     "ucak_medyan": 3.0,
     "ucak_p90": 3.0,
-    "dakika_medyan": 16.0
+    "dakika_medyan": 18.2
   },
   "kayma_1.0": {
-    "deneme": 40,
-    "bir_gunde_bulunan": 40,
+    "deneme": 60,
+    "bir_gunde_bulunan": 60,
     "ucak_medyan": 3.0,
     "ucak_p90": 3.0,
-    "dakika_medyan": 16.5
+    "dakika_medyan": 16.2
   },
   "kaymasiz": {
-    "gun": 240,
-    "ucus": 23550,
-    "yanlis_alarm": 15,
-    "yedi_gunde": 0.438,
-    "yedi_gunde_ust_sinir_95": 0.674
+    "gun": 354,
+    "ucus": 34744,
+    "yanlis_alarm": 18,
+    "yedi_gunde": 0.356,
+    "yedi_gunde_ust_sinir_95": 0.528
   }
 }

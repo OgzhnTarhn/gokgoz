@@ -29,7 +29,7 @@ halkasını önceden yazılmış ölçütlerle ölçmek ve sistemin kendi hatas�
 | K-a | 3 saatte kamera yönü hatası | medyan ≤ 1,0; p90 ≤ 2,5 mrad | 0,32; 0,64 mrad | geçti |
 | K-b | Uçuşların %10'u sahte konumlu | medyan ≤ 1,5 mrad | 0,32 mrad | geçti |
 | K-c | Bildirilen %95 bölgenin gerçek kapsaması | %90-99 | merkez %96,7, köşe %94,2 | geçti |
-| K-d | 0,5° kaymayı fark etme; yanlış alarm | ≤ 5 uçak; ≤ 1 / 7 gün | 3 uçak; 0,44 (üst sınır 0,67) | geçti |
+| K-d | 0,5° kaymayı fark etme; yanlış alarm | ≤ 5 uçak; ≤ 1 / 7 gün | 3 uçak; 0,36 (üst sınır 0,53) | geçti |
 | T-a | Kimliği hiç değişmeden izlenen uçak | ≥ %90 | %93,8 | geçti |
 | T-b | Filtrenin dürüstlüğü (NEES / serbestlik) | 0,8-1,25 | 0,95 | geçti |
 <!-- sonuc:son -->
