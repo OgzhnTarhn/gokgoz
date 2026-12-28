@@ -19,6 +19,10 @@ struct Detection {
 std::vector<Detection> decode(const float* out, int rows, int cols, int k = 50,
                               double min_score = 0.01);
 
+/// Goruntuyu 0-1'e olcekler, 31x31 yerel ortalamayi cikarir, 8 ile carpar (CV_32FC1).
+/// Kenarda yalniz goruntu ici pikseller ortalanir. Python karsiligi: PointNet.contrast.
+cv::Mat local_contrast(const cv::Mat& gray);
+
 class Detector {
 public:
     Detector(const std::filesystem::path& model, int threads = 4);

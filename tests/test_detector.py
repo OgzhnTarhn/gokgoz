@@ -159,13 +159,13 @@ def test_onnx_export_runs_in_onnxruntime(tmp_path):
     path = tmp_path / "detector.onnx"
     export_onnx(model, str(path), opset=17)
     sess = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
-    assert sess.get_inputs()[0].name == "image"
+    assert sess.get_inputs()[0].name == "contrast"
     assert sess.get_outputs()[0].name == "out"
     for h, w in [(64, 64), (96, 128)]:
         x = torch.rand(1, 1, h, w)
         with torch.no_grad():
             ref = model(x).numpy()
-        got = sess.run(["out"], {"image": x.numpy()})[0]
+        got = sess.run(["out"], {"contrast": PointNet.contrast(x).numpy()})[0]
         assert got.shape == ref.shape == (1, 3, h // 4, w // 4)
         assert np.abs(got - ref).max() < 1e-4
 
@@ -173,9 +173,5 @@ def test_onnx_export_runs_in_onnxruntime(tmp_path):
 def test_local_mean_matches_square_pool():
     torch.manual_seed(0)
     x = torch.rand(1, 1, 64, 96)
-    m = PointNet().eval()
-    seen = []
-    m.stem.register_forward_pre_hook(lambda _, a: seen.append(a[0]))
-    m(x)
     kare = torch.nn.functional.avg_pool2d(x, 31, stride=1, padding=15, count_include_pad=False)
-    assert torch.allclose(seen[0], (x - kare) * 8.0, atol=1e-5)
+    assert torch.allclose(PointNet.contrast(x), (x - kare) * 8.0, atol=1e-5)

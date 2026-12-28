@@ -1,6 +1,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 #include <vector>
@@ -120,4 +121,31 @@ TEST_CASE("Detector eksik model dosyasi") {
         CHECK(std::string(e.what()).find(path) != std::string::npos);
     }
     CHECK(thrown);
+}
+
+TEST_CASE("yerel kontrast dogrudan hesapla ayni, kesit disi pikseller karismaz") {
+    cv::Mat big(60, 90, CV_8UC1);
+    for (int r = 0; r < big.rows; ++r) {
+        for (int c = 0; c < big.cols; ++c) {
+            big.at<uchar>(r, c) = static_cast<uchar>((r * 37 + c * 91 + r * c) % 256);
+        }
+    }
+    const cv::Mat g = big(cv::Rect(0, 0, 80, 48));
+    const cv::Mat got = gokgoz::local_contrast(g);
+    REQUIRE(got.type() == CV_32FC1);
+    double worst = 0.0;
+    for (int r = 0; r < g.rows; ++r) {
+        for (int c = 0; c < g.cols; ++c) {
+            double sum = 0.0;
+            int n = 0;
+            for (int y = std::max(0, r - 15); y <= std::min(g.rows - 1, r + 15); ++y) {
+                for (int x = std::max(0, c - 15); x <= std::min(g.cols - 1, c + 15); ++x, ++n) {
+                    sum += g.at<uchar>(y, x);
+                }
+            }
+            const double want = (g.at<uchar>(r, c) - sum / n) * 8.0 / 255.0;
+            worst = std::max(worst, std::abs(want - static_cast<double>(got.at<float>(r, c))));
+        }
+    }
+    CHECK(worst < 1e-5);
 }

@@ -46,6 +46,7 @@ def main():
     p.add_argument("--tekrar", type=int, default=3)
     p.add_argument("--cikti", type=Path, default=Path("docs/sonuclar/cpp.json"))
     a = p.parse_args()
+    torch.set_num_threads(4)
     d = np.load(a.veri, mmap_mode="r")
     sec = np.linspace(0, len(d) - 1, a.kare).astype(int)
     m = PointNet(a.genislik)

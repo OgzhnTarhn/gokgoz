@@ -5,6 +5,8 @@
 #include <onnxruntime_cxx_api.h>
 #pragma GCC diagnostic pop
 
+#include <opencv2/imgproc.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -79,6 +81,28 @@ std::vector<Detection> decode(const float* out, int rows, int cols, int k,
     return dets;
 }
 
+cv::Mat local_contrast(const cv::Mat& gray) {
+    constexpr int R = 15;
+    cv::Mat sum;
+    cv::boxFilter(gray, sum, CV_32S, cv::Size(2 * R + 1, 2 * R + 1), cv::Point(-1, -1), false,
+                  cv::BORDER_CONSTANT | cv::BORDER_ISOLATED);
+    const int h = gray.rows;
+    const int w = gray.cols;
+    const auto span = [](int i, int n) { return std::min(i + R, n - 1) - std::max(i - R, 0) + 1; };
+    cv::Mat out(h, w, CV_32FC1);
+    for (int r = 0; r < h; ++r) {
+        const uchar* src = gray.ptr<uchar>(r);
+        const int* total = sum.ptr<int>(r);
+        float* dst = out.ptr<float>(r);
+        const int ny = span(r, h);
+        for (int c = 0; c < w; ++c) {
+            const float mean = static_cast<float>(total[c]) / static_cast<float>(ny * span(c, w));
+            dst[c] = (static_cast<float>(src[c]) - mean) * (8.0f / 255.0f);
+        }
+    }
+    return out;
+}
+
 namespace {
 
 Ort::SessionOptions make_options(int threads) {
@@ -95,7 +119,7 @@ struct Detector::Impl {
     Ort::Env env;
     Ort::Session session;
     Ort::MemoryInfo memory_info;
-    std::vector<float> input;
+    cv::Mat input;
 
     Impl(const std::filesystem::path& model, int threads)
         : env(ORT_LOGGING_LEVEL_WARNING, "gokgoz"),
@@ -131,21 +155,13 @@ std::vector<Detection> Detector::detect(const cv::Mat& gray, int k,
     }
 
     Impl& im = *impl_;
-    const std::size_t uw = static_cast<std::size_t>(w);
-    im.input.resize(static_cast<std::size_t>(h) * uw);
-    for (int r = 0; r < h; ++r) {
-        const uchar* row = gray.ptr<uchar>(r);
-        float* dst = im.input.data() + static_cast<std::size_t>(r) * uw;
-        for (int c = 0; c < w; ++c) {
-            dst[c] = static_cast<float>(row[c]) / 255.0f;
-        }
-    }
+    im.input = local_contrast(gray(cv::Rect(0, 0, w, h)));
 
     const std::array<int64_t, 4> in_shape{1, 1, h, w};
     Ort::Value in_tensor = Ort::Value::CreateTensor<float>(
-        im.memory_info, im.input.data(), im.input.size(), in_shape.data(),
+        im.memory_info, im.input.ptr<float>(), im.input.total(), in_shape.data(),
         in_shape.size());
-    const char* in_names[] = {"image"};
+    const char* in_names[] = {"contrast"};
     const char* out_names[] = {"out"};
     std::vector<Ort::Value> outputs = im.session.Run(
         Ort::RunOptions{nullptr}, in_names, &in_tensor, 1, out_names, 1);

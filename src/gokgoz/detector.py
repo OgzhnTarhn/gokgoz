@@ -55,16 +55,21 @@ class PointNet(nn.Module):
         with torch.no_grad():
             self.head.bias[0] = -5.0
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        """(B,1,H,W) goruntuden (B,3,H/4,W/4) isi/ofset uretir."""
-        # 31x31 ortalama iki tek boyutlu adimda alinir: sonuc ayni, ONNX Runtime'da genis
-        # goruntude toplam sure dortte bire iner.
+    @staticmethod
+    def contrast(x: torch.Tensor) -> torch.Tensor:
+        """Goruntuden 31x31 yerel ortalamayi cikarir. C++ karsiligi: local_contrast."""
+        # Ayrik iki adim: sonuc kare havuzla ayni, genis goruntude cok daha hizli.
         local = F.avg_pool2d(x, (31, 1), stride=1, padding=(15, 0), count_include_pad=False)
         local = F.avg_pool2d(local, (1, 31), stride=1, padding=(0, 15), count_include_pad=False)
-        x = (x - local) * 8.0
-        x = self.stem(x)
-        x = self.blocks(x)
-        return self.head(x)
+        return (x - local) * 8.0
+
+    def features(self, x: torch.Tensor) -> torch.Tensor:
+        """Kontrast goruntusunden (B,3,H/4,W/4) isi/ofset uretir; ONNX'e yalniz bu kisim yazilir."""
+        return self.head(self.blocks(self.stem(x)))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """(B,1,H,W) goruntuden (B,3,H/4,W/4) isi/ofset uretir."""
+        return self.features(self.contrast(x))
 
 
 def make_target(
@@ -153,17 +158,26 @@ def decode(
     return results
 
 
+class _Features(nn.Module):
+    def __init__(self, model: PointNet) -> None:
+        super().__init__()
+        self.model = model
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.model.features(x)
+
+
 def export_onnx(model: nn.Module, path: str, opset: int = 17) -> None:
-    """Modeli dinamik H/W ile eski disa aktarici kullanarak ONNX'e yazar."""
-    model.eval()
+    """Agi dinamik H/W ile ONNX'e yazar. Girdi ham goruntu degil PointNet.contrast ciktisidir."""
+    model = _Features(model).eval()
     dummy = torch.zeros(1, 1, 64, 64)
     torch.onnx.export(
         model,
         dummy,
         path,
         opset_version=opset,
-        input_names=["image"],
+        input_names=["contrast"],
         output_names=["out"],
-        dynamic_axes={"image": {2: "height", 3: "width"}, "out": {2: "h4", 3: "w4"}},
+        dynamic_axes={"contrast": {2: "height", 3: "width"}, "out": {2: "h4", 3: "w4"}},
         dynamo=False,
     )
