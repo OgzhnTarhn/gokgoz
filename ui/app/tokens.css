@@ -1,0 +1,56 @@
+/* Tek renk ve olcu kaynagi. Acik tema: gunduz gogu. Koyu tema: alacakaranlik. */
+:root {
+  color-scheme: light;
+  --color-bg: #e3ebef;
+  --color-surface: #f7fafb;
+  --color-text: #14232e;
+  --color-text-muted: #465a68;
+  --color-border: #6d8291;
+  --color-line: #c3d0d8;
+  --color-primary: #14485f;
+  --color-on-primary: #ffffff;
+  --color-focus: #14232e;
+  --color-known: #0a5c74;
+  --color-unknown: #a8123c;
+  --color-ambiguous: #7a4d00;
+  --color-muted-mark: #4c5f6c;
+  --color-danger-bg: #fbe6eb;
+  --color-warning-bg: #fbefd6;
+  --sky-top: #9dbfd2;
+  --sky-bottom: #e6eae4;
+  --sky-ink: #14232e;
+  --sky-grid: #5d7f92;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #15263a;
+  --color-surface: #1e3349;
+  --color-text: #eef4f7;
+  --color-text-muted: #b6c7d3;
+  --color-border: #829aab;
+  --color-line: #38506a;
+  --color-primary: #a9d6e8;
+  --color-on-primary: #10212f;
+  --color-focus: #ffffff;
+  --color-known: #8ed3ea;
+  --color-unknown: #ffa3b6;
+  --color-ambiguous: #f3c56b;
+  --color-muted-mark: #b6c7d3;
+  --color-danger-bg: #4b2238;
+  --color-warning-bg: #483a22;
+  --sky-top: #1c3550;
+  --sky-bottom: #4a5d70;
+  --sky-ink: #ffffff;
+  --sky-grid: #8fa9bb;
+}
+:root {
+  --s1: 0.25rem; --s2: 0.5rem; --s3: 0.75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem;
+  --r1: 3px; --r2: 10px;
+  --t-sm: 0.875rem; --t-md: 1rem; --t-lg: 1.25rem; --t-xl: 1.625rem;
+  --font: "Barlow", system-ui, sans-serif;
+  --font-dar: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
+}
+@media (prefers-contrast: more) {
+  :root { --color-text-muted: #22323d; --color-border: #33454f; --color-known: #053c4d; --color-unknown: #7d0527; --color-ambiguous: #4e3100; --color-muted-mark: #22323d; }
+  :root[data-theme="dark"] { --color-text-muted: #eef4f7; --color-border: #d3e0e8; --color-known: #c5ecf8; --color-unknown: #ffd3dc; --color-ambiguous: #ffe2a8; --color-muted-mark: #eef4f7; }
+}
