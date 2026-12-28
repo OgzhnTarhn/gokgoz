@@ -1,0 +1,210 @@
+{
+  "yon0_saat3_sahte0.0": {
+    "deneme": 30,
+    "cozulen": 30,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 31.0,
+    "medyan_mrad": 0.256,
+    "denemelerin_p90_mrad": 0.642,
+    "goruntu_p90_mrad_medyani": 0.35,
+    "bildirilen_mrad_medyani": 0.332,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 950,
+    "kapsama_merkez": [
+      0.933,
+      [
+        0.7793,
+        0.9918
+      ]
+    ],
+    "kapsama_kose": [
+      0.9,
+      [
+        0.7347,
+        0.9789
+      ]
+    ]
+  },
+  "yon45_saat3_sahte0.0": {
+    "deneme": 30,
+    "cozulen": 30,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 25.0,
+    "medyan_mrad": 0.447,
+    "denemelerin_p90_mrad": 0.859,
+    "goruntu_p90_mrad_medyani": 0.673,
+    "bildirilen_mrad_medyani": 0.402,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 727,
+    "kapsama_merkez": [
+      0.9,
+      [
+        0.7347,
+        0.9789
+      ]
+    ],
+    "kapsama_kose": [
+      0.867,
+      [
+        0.6928,
+        0.9624
+      ]
+    ]
+  },
+  "yon90_saat3_sahte0.0": {
+    "deneme": 30,
+    "cozulen": 30,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 28.5,
+    "medyan_mrad": 0.291,
+    "denemelerin_p90_mrad": 0.569,
+    "goruntu_p90_mrad_medyani": 0.521,
+    "bildirilen_mrad_medyani": 0.33,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 852,
+    "kapsama_merkez": [
+      0.9,
+      [
+        0.7347,
+        0.9789
+      ]
+    ],
+    "kapsama_kose": [
+      1.0,
+      [
+        0.8843,
+        1.0
+      ]
+    ]
+  },
+  "yon135_saat3_sahte0.0": {
+    "deneme": 30,
+    "cozulen": 30,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 20.0,
+    "medyan_mrad": 0.538,
+    "denemelerin_p90_mrad": 0.674,
+    "goruntu_p90_mrad_medyani": 0.869,
+    "bildirilen_mrad_medyani": 0.337,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 610,
+    "kapsama_merkez": [
+      0.833,
+      [
+        0.6528,
+        0.9436
+      ]
+    ],
+    "kapsama_kose": [
+      0.733,
+      [
+        0.5411,
+        0.8772
+      ]
+    ]
+  },
+  "yon180_saat3_sahte0.0": {
+    "deneme": 30,
+    "cozulen": 30,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 7.5,
+    "medyan_mrad": 0.747,
+    "denemelerin_p90_mrad": 1.682,
+    "goruntu_p90_mrad_medyani": 1.245,
+    "bildirilen_mrad_medyani": 0.764,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 233,
+    "kapsama_merkez": [
+      0.9,
+      [
+        0.7347,
+        0.9789
+      ]
+    ],
+    "kapsama_kose": [
+      0.867,
+      [
+        0.6928,
+        0.9624
+      ]
+    ]
+  },
+  "yon225_saat3_sahte0.0": {
+    "deneme": 30,
+    "cozulen": 27,
+    "sessiz_yanlis": 1,
+    "ucak_medyan": 6.0,
+    "medyan_mrad": 1.246,
+    "denemelerin_p90_mrad": 2.705,
+    "goruntu_p90_mrad_medyani": 1.508,
+    "bildirilen_mrad_medyani": 1.384,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 159,
+    "kapsama_merkez": [
+      0.889,
+      [
+        0.7084,
+        0.9765
+      ]
+    ],
+    "kapsama_kose": [
+      0.963,
+      [
+        0.8103,
+        0.9991
+      ]
+    ]
+  },
+  "yon270_saat3_sahte0.0": {
+    "deneme": 30,
+    "cozulen": 30,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 12.0,
+    "medyan_mrad": 0.478,
+    "denemelerin_p90_mrad": 0.958,
+    "goruntu_p90_mrad_medyani": 0.857,
+    "bildirilen_mrad_medyani": 0.642,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 345,
+    "kapsama_merkez": [
+      1.0,
+      [
+        0.8843,
+        1.0
+      ]
+    ],
+    "kapsama_kose": [
+      0.967,
+      [
+        0.8278,
+        0.9992
+      ]
+    ]
+  },
+  "yon315_saat3_sahte0.0": {
+    "deneme": 30,
+    "cozulen": 30,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 28.0,
+    "medyan_mrad": 0.27,
+    "denemelerin_p90_mrad": 0.645,
+    "goruntu_p90_mrad_medyani": 0.535,
+    "bildirilen_mrad_medyani": 0.279,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 872,
+    "kapsama_merkez": [
+      0.9,
+      [
+        0.7347,
+        0.9789
+      ]
+    ],
+    "kapsama_kose": [
+      0.833,
+      [
+        0.6528,
+        0.9436
+      ]
+    ]
+  }
+}
