@@ -1,6 +1,6 @@
 # Kisisel bilgi, ham kayit ve konum asla depoya girmez
 ozel/
-data/
+/data/
 .env
 .env.*
 !.env.example
