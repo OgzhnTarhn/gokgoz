@@ -6,7 +6,7 @@ kayar. Kaç piksellik kayma modeli bozar?
 
 ## Matematik, sade hâliyle
 - Model her 4x4 piksellik hücreye "burada cisim var mı" puanı ve hücre içindeki küçük kaymayı verir.
-- Cisimler görüntünün milyonda biri kadar yer kaplar. **Odak kaybı** (focal loss) kolay boş hücrelerin sesini kısar.
+- Cisimler görüntünün yaklaşık yüz binde biri kadar yer kaplar. **Odak kaybı** (focal loss) kolay boş hücrelerin sesini kısar.
 - **Recall:** gerçek cisimlerin yüzde kaçı bulundu. Hep aynı bedelde ölçülür: görüntü başına 0,1 yanlış alarm.
 - **Uçuş bazlı bootstrap:** aynı uçuşun kareleri birbirine benzer. Güven aralığı kareleri değil uçuşları yeniden seçerek
   hesaplanır, yoksa aralık yalancı biçimde dar çıkar.
