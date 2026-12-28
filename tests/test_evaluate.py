@@ -4,6 +4,7 @@ import time
 
 import numpy as np
 import pytest
+
 from gokgoz.evaluate import (
     ImageResult,
     bootstrap_ci,
@@ -163,3 +164,16 @@ def test_bootstrap_speed_800_images():
     elapsed = time.perf_counter() - t0
     assert elapsed < 20.0
     assert lo <= hi
+
+
+def test_bootstrap_resamples_flights_not_images():
+    """Tek ucusun kopyalari yeni bilgi sayilmaz: aralik daralmamali."""
+
+    def image(flight, found):
+        det = np.array([[5.0, 5.0, 0.9]]) if found else np.zeros((0, 3))
+        return ImageResult(flight, det, np.array([[5.0, 5.0]]), np.array([4.0]), np.zeros((0, 3)))
+
+    one = [image(f"f{i}", i % 2 == 0) for i in range(20)]
+    many = [image(f"f{i}", i % 2 == 0) for i in range(20) for _ in range(10)]
+    a, b = bootstrap_ci(one, 8.0), bootstrap_ci(many, 8.0)
+    assert abs((a[1] - a[0]) - (b[1] - b[0])) < 0.05
