@@ -99,8 +99,7 @@ def test_two_aircraft_same_direction_gives_no_known():
     for k in range(1, MIN_UPDATES + 1):
         out = ident.update(float(k), [track], aircraft, adsb_time=float(k))
     result = out["T1"]
-    assert result.status != "known"
-    assert result.status == "unknown"
+    assert result.status == "ambiguous"
     assert result.icao is None
 
 
@@ -127,7 +126,7 @@ def test_aircraft_assigned_to_only_one_track():
         out = ident.update(float(k), [worse, best], aircraft, adsb_time=float(k))
     assert out["BEST"].status == "known"
     assert out["BEST"].icao == "ABC123"
-    assert out["WORSE"].status == "unknown"
+    assert out["WORSE"].status == "ambiguous"
     assert out["WORSE"].icao is None
     assert sum(r.status == "known" for r in out.values()) == 1
 
@@ -146,3 +145,11 @@ def test_track_leaving_gate_stops_being_known():
         out = ident.update(float(k), [far], aircraft, adsb_time=float(k))
     assert out["T1"].status == "unknown"
     assert out["T1"].icao is None
+
+
+def test_dead_tracks_are_forgotten():
+    ident = Identifier()
+    aircraft = [_aircraft("ABC123", [0.0, 10000.0, 1000.0])]
+    for k in range(50):
+        ident.update(float(k), [_track(k, 0.0, 0.1)], aircraft, adsb_time=float(k))
+    assert len(ident._updates) == 1 and len(ident._avg) == 1
