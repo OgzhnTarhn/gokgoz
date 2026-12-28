@@ -26,5 +26,5 @@ belirsizliğine göre büyükse alarm verilir. Tek uçağın büyük sapması al
 1. Saat farkı ile yön hatasını nasıl ayırıyorsun? *Farklı yönlere uçan uçaklarla. Saat farkı uçuş yönünde, dönme herkeste aynı yönde kaydırır.*
 2. Neden RANSAC kütüphanesi değil? *Fikir aynı: çift öneri üretir, izler oy verir. Zaman farkı ve uçuş bazlı oy gerektiği için kendim yazdım.*
 3. Kovaryansı 1,5 ile çarpmak hile değil mi? *Sınandığı günü görmeden seçildi ve öyle raporlandı. Kökteki çözüm kalın kuyruklu gürültü modelidir.*
-4. Uçakların hepsi aynı yoldan geçerse? *Bazı parametreler ayırt edilemez, belirsizlik büyür. Güneybatı yönünde hata kuzeyin yaklaşık 5 katı çıktı.*
+4. Uçakların hepsi aynı yoldan geçerse? *Bazı parametreler ayırt edilemez, belirsizlik büyür. Güneybatıya bakınca hata kuzeyin yaklaşık 4 katı çıktı.*
 5. GPS karıştırılırsa? *Uçuşların %10'u sahte konumluyken ölçtüm: medyan 0,32 mrad. Oran çok daha yüksek olursa oylama çöker, onu ölçmedim.*
