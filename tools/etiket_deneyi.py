@@ -123,9 +123,9 @@ class Havuz:
         return ((x - orta) * kazanc + orta).clamp(0, 1), noktalar, yoksay.to(self.aygit)
 
 
-def egit(havuz, tohum, adim, grup, aygit):
+def egit(havuz, tohum, adim, grup, aygit, genislik=16):
     torch.manual_seed(tohum)
-    m = PointNet().to(aygit)
+    m = PointNet(genislik).to(aygit)
     opt = torch.optim.AdamW(m.parameters(), 2e-3, weight_decay=1e-4)
     plan = torch.optim.lr_scheduler.OneCycleLR(opt, 3e-3, total_steps=adim, pct_start=0.1)
     olcek = torch.amp.GradScaler()
@@ -170,6 +170,7 @@ def main():
     p.add_argument("--tohum", type=int, nargs="+", default=[0, 1, 2])
     p.add_argument("--adim", type=int, default=3000)
     p.add_argument("--grup", type=int, default=32)
+    p.add_argument("--genislik", type=int, default=16, help="agin kanal sayisi; hizli model 8")
     p.add_argument("--bolum", default="dogrulama", choices=["dogrulama", "test"])
     p.add_argument("--cikti", type=Path, default=Path("runs/etiket"))
     a = p.parse_args()
@@ -183,14 +184,15 @@ def main():
     ).stdout.strip()
     for tohum in a.tohum:
         for kosul in a.kosul:
-            yer = a.cikti / f"{kosul}_s{tohum}"
+            ek = "" if a.genislik == 16 else f"_w{a.genislik}"
+            yer = a.cikti / f"{kosul}{ek}_s{tohum}"
             if (yer / f"tespit_{a.bolum}.npy").exists():
                 continue
             t0 = time.time()
             yer.mkdir(parents=True, exist_ok=True)
             model_yolu = yer / "model.pt"
             if model_yolu.exists():
-                m = PointNet().to(aygit)
+                m = PointNet(a.genislik).to(aygit)
                 m.load_state_dict(torch.load(model_yolu, weights_only=True))
                 m.eval()
             else:
@@ -198,12 +200,13 @@ def main():
                 xy, tut = etiketle(d, k, kosul, tohum)
                 parcalar = parcalar or parcalari_hazirla(d, k, aygit)
                 havuz = Havuz(parcalar, k, xy, tut, tohum, aygit)
-                m = egit(havuz, tohum, a.adim, a.grup, aygit)
+                m = egit(havuz, tohum, a.adim, a.grup, aygit, a.genislik)
                 torch.save(m.state_dict(), model_yolu)
                 h = k.hedef.to_numpy()
                 hata = np.hypot(*(xy - k[["x", "y"]].to_numpy(float))[h].T)
                 bilgi = {
                     "kosul": kosul, "tohum": tohum, "adim": a.adim, "grup": a.grup,
+                    "genislik": a.genislik,
                     "commit": commit, "veri": ozet_veri, "sure_sn": round(time.time() - t0, 1),
                     "etiket_hatasi_medyan_px": round(float(np.median(hata)), 2),
                     "etiket_orani": round(float(tut[h].mean()), 3),
