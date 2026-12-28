@@ -1,0 +1,233 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Gok } from "../components/Gok";
+import { Serit } from "../components/Serit";
+import { Simge } from "../components/Simge";
+import { DURUM, neden, olayMetni, s0, s1, s2, saglikMetni, yer } from "../lib/metin";
+import { dogrula, kareNo, saat, sonrakiBilinmeyen, type Oturum } from "../lib/oturum";
+
+const HIZLAR = [1, 10, 60];
+
+export default function Sayfa() {
+  const [o, setO] = useState<Oturum | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+  const yukle = useCallback(() => {
+    setHata(null);
+    fetch("oturum.json")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Sunucu ${r.status} yanıtı verdi.`))))
+      .then((v) => setO(dogrula(v)))
+      .catch((e: Error) => setHata(e.message));
+  }, []);
+  useEffect(yukle, [yukle]);
+  if (o) return <Ekran o={o} />;
+  return (
+    <main className="tam" id="icerik">
+      <h1>Gökgöz</h1>
+      {hata ? (
+        <>
+          <p role="alert">Oturum açılamadı. {hata} Dosyanın yerinde olduğunu denetleyip yeniden deneyin.</p>
+          <button type="button" className="ana" onClick={yukle}>Oturumu yeniden yükle</button>
+        </>
+      ) : (
+        <p role="status">Oturum yükleniyor.</p>
+      )}
+    </main>
+  );
+}
+
+function Ekran({ o }: { o: Oturum }) {
+  const [t, setT] = useState(() => o.kare.find((k) => k.iz.length > 0)?.t ?? 0);
+  const [oynuyor, setOynuyor] = useState(false);
+  const [hiz, setHiz] = useState(10);
+  const [secili, setSecili] = useState<number | null>(null);
+  const [incelenen, setIncelenen] = useState<ReadonlySet<number>>(new Set());
+  const [kisayol, setKisayol] = useState(true);
+  const [duyuru, setDuyuru] = useState("");
+  const yardim = useRef<HTMLDialogElement>(null);
+  const ayrinti = useRef<HTMLHeadingElement>(null);
+
+  const i = kareNo(o, t);
+  const kare = o.kare[i];
+  const iz = kare.iz.find((z) => z[0] === secili) ?? null;
+  const saglik = saglikMetni(kare);
+  const siradaki = useMemo(() => sonrakiBilinmeyen(o, t, incelenen), [o, t, incelenen]);
+
+  useEffect(() => {
+    if (!oynuyor) return;
+    let once = performance.now();
+    const zamanlayici = setInterval(() => {
+      const simdi = performance.now();
+      const gecen = ((simdi - once) / 1000) * hiz;
+      once = simdi;
+      setT((v) => Math.min(o.sure, v + gecen));
+    }, 100);
+    return () => clearInterval(zamanlayici);
+  }, [oynuyor, hiz, o.sure]);
+  useEffect(() => {
+    if (t >= o.sure) setOynuyor(false);
+  }, [t, o.sure]);
+
+  const oynat = useCallback(() => {
+    if (!oynuyor && t >= o.sure) setT(0);
+    setOynuyor(!oynuyor);
+  }, [oynuyor, t, o.sure]);
+  const git = useCallback((an: number, id?: number) => {
+    setOynuyor(false);
+    // Olay iki kare arasina dusebilir; iz gorunur olsun diye sonraki kareye yuvarlanir.
+    setT(Math.min(o.sure, Math.ceil(an / o.adim) * o.adim));
+    if (id !== undefined) setSecili(id);
+  }, [o]);
+  const bilinmeyeneGit = useCallback(() => {
+    if (!siradaki) return;
+    git(siradaki.t, siradaki.iz);
+    setDuyuru(`${saat(o, siradaki.t)}, ${olayMetni(siradaki)}`);
+    ayrinti.current?.focus();
+  }, [siradaki, git, o]);
+  const isaretle = useCallback((id: number) => {
+    const yeni = new Set(incelenen);
+    const vardi = yeni.delete(id);
+    if (!vardi) yeni.add(id);
+    setIncelenen(yeni);
+    setDuyuru(vardi ? `İz ${id} işareti kaldırıldı` : `İz ${id} incelendi olarak işaretlendi`);
+  }, [incelenen]);
+
+  useEffect(() => {
+    if (!kisayol) return;
+    const bas = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey || yardim.current?.open) return;
+      if (e.key.toLocaleLowerCase("tr-TR") === "b") bilinmeyeneGit();
+      else if (e.key.toLocaleLowerCase("tr-TR") === "o") oynat();
+      else return;
+      e.preventDefault();
+    };
+    addEventListener("keydown", bas);
+    return () => removeEventListener("keydown", bas);
+  }, [kisayol, bilinmeyeneGit, oynat]);
+
+  const temaDegistir = () => {
+    const yeni = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = yeni;
+    try {
+      localStorage.setItem("tema", yeni);
+    } catch {
+      // Depolama kapaliysa secim yalniz bu oturumda gecerlidir.
+    }
+  };
+
+  return (
+    <>
+      <a className="atla" href="#icerik">İçeriğe atla</a>
+      <header className="ust">
+        <h1>Gökgöz</h1>
+        <p>Benzetim oturumu. Uçak yolları gerçek (adsb.lol, ODbL), kamera ve tespitler benzetim. Referans nokta gerçek bir kamera konumu değil.</p>
+        <div>
+          <button type="button" onClick={temaDegistir}>Açık/koyu görünüm</button>
+          <button type="button" onClick={() => yardim.current?.showModal()}>Kısayollar</button>
+        </div>
+      </header>
+      <p className="gizli" role="status">{duyuru}</p>
+      <main className="ekran" id="icerik">
+        <section className="sahne" aria-label="Gökyüzü ve zaman">
+          <Gok o={o} i={i} secili={secili} sec={setSecili} />
+          <div className="serit">
+            <Serit o={o} t={t} />
+            <input type="range" min={0} max={o.sure} step={o.adim} value={Math.round(t / o.adim) * o.adim}
+              aria-label="Oturum zamanı" aria-valuetext={saat(o, t)}
+              onChange={(e) => { setOynuyor(false); setT(Number(e.target.value)); }} />
+            <p className="aciklama">
+              <span>Çizgiler uçuşların yüksekliği.</span>
+              <span><i style={{ background: "var(--color-warning-bg)" }} />Uçuş verisi kesik</span>
+              <span><i style={{ background: "var(--color-danger-bg)" }} />Kamera kaymış</span>
+            </p>
+            <div className="denetim">
+              <span className="saat">{saat(o, t)}</span>
+              <button type="button" onClick={oynat}>{oynuyor ? "Duraklat" : "Oynat"}</button>
+              <button type="button" onClick={() => setHiz(HIZLAR[(HIZLAR.indexOf(hiz) + 1) % HIZLAR.length])}>Hız: {hiz} kat</button>
+              <button type="button" className="ana" disabled={!siradaki} onClick={bilinmeyeneGit}>
+                {siradaki ? "Sonraki bilinmeyen cisme git" : "Bütün bilinmeyenler incelendi"}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <div className="yan">
+          <section aria-labelledby="b-kamera">
+            <h2 id="b-kamera">Kamera yönü</h2>
+            <div className={`durum ${saglik.sinif}`}>
+              <span className={saglik.sinif === "kotu" ? "unknown" : saglik.sinif ? "ambiguous" : "known"}>
+                <Simge durum={saglik.sinif === "kotu" ? "kotu" : saglik.sinif ? "ambiguous" : "iyi"} />
+              </span>
+              <div>
+                <p><strong>{saglik.baslik}</strong></p>
+                <p>{saglik.aciklama}</p>
+              </div>
+            </div>
+            <p className="aciklama">Son kalibrasyon {s0(o.kalibrasyon.ucak)} uçakla yapıldı, belirsizlik {s2(o.kalibrasyon.belirsizlik_derece)}°.</p>
+          </section>
+
+          <section aria-labelledby="b-cisim">
+            <h2 id="b-cisim" ref={ayrinti} tabIndex={-1}>{iz ? `${iz[9] ?? `İz ${iz[0]}`}: ${DURUM[iz[8]].toLocaleLowerCase("tr-TR")}` : "Şu an gökyüzünde"}</h2>
+            {iz && (
+              <>
+                <div className="durum">
+                  <span className={iz[8]}><Simge durum={iz[8]} /></span>
+                  <p>{neden(iz[8], kare.saglik[0])}</p>
+                </div>
+                <dl className="olculer">
+                  <dt>Yön</dt><dd>{yer(iz)}</dd>
+                  <dt>Açısal hız</dt><dd>saniyede {s2(Math.hypot(iz[5] * Math.cos((iz[4] * Math.PI) / 180), iz[6]))}°</dd>
+                  <dt>Uzaklık</dt><dd>{iz[10] === null ? "tek kamerayla ölçülemez" : `${s1(iz[10])} km (uçuş verisinden)`}</dd>
+                </dl>
+                <button type="button" aria-pressed={incelenen.has(iz[0])} onClick={() => isaretle(iz[0])}>
+                  {incelenen.has(iz[0]) ? "İncelendi işaretini kaldır" : "İncelendi olarak işaretle"}
+                </button>
+              </>
+            )}
+            {kare.iz.length === 0 ? (
+              <p className="bos">Görüş alanında cisim yok. Zaman çubuğunu ilerletin ya da oturumu oynatın.</p>
+            ) : (
+              <ul className="liste" aria-label="Görünen cisimler">
+                {kare.iz.map((z) => (
+                  <li key={z[0]}>
+                    <button type="button" className="satir" aria-pressed={secili === z[0]} onClick={() => setSecili(secili === z[0] ? null : z[0])}>
+                      <span className={z[8]}><Simge durum={z[8]} /></span>
+                      <span><strong>{z[9] ?? `İz ${z[0]}`}</strong> {DURUM[z[8]]}{incelenen.has(z[0]) && ", incelendi"}<small>{yer(z)}</small></span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="b-olay">
+            <h2 id="b-olay">Olaylar</h2>
+            <ul className="liste">
+              {o.olay.map((e) => (
+                <li key={`${e.t}-${e.tur}-${e.iz ?? ""}`}>
+                  <button type="button" className="satir" onClick={() => git(e.t, e.iz)}>
+                    <span className={e.durum === "unknown" || e.durum === "shifted" ? "unknown" : e.durum === "koptu" ? "ambiguous" : "known"}>
+                      <Simge durum={e.durum === "unknown" || e.durum === "shifted" ? "kotu" : e.durum === "koptu" ? "ambiguous" : "iyi"} />
+                    </span>
+                    <span><strong>{saat(o, e.t)}</strong> {olayMetni(e)}{e.iz !== undefined && incelenen.has(e.iz) && ", incelendi"}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </main>
+      <dialog ref={yardim} aria-labelledby="b-yardim">
+        <h2 id="b-yardim">Klavye kısayolları</h2>
+        <dl>
+          <dt><kbd>B</kbd></dt><dd>Sonraki bilinmeyen cisme git</dd>
+          <dt><kbd>O</kbd></dt><dd>Oynat ya da duraklat</dd>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Zaman çubuğundayken {s0(o.adim)} saniye geri ya da ileri</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Bu pencereyi kapat</dd>
+        </dl>
+        <label className="onay"><input type="checkbox" checked={kisayol} onChange={(e) => setKisayol(e.target.checked)} />Tek harfli kısayolları kullan</label>
+        <button type="button" onClick={() => yardim.current?.close()}>Pencereyi kapat</button>
+      </dialog>
+    </>
+  );
+}

@@ -11,7 +11,10 @@ from gokgoz import geo
 
 @dataclass
 class Identity:
-    """status: known | unknown | ambiguous | pending | no_adsb."""
+    """status: known | unknown | ambiguous | unverified | pending | no_adsb.
+
+    unverified: kamera kaymis; eslesmemek artik cismin bilinmedigini gostermez.
+    """
 
     status: str
     icao: str | None
@@ -45,6 +48,7 @@ class Identifier:
         aircraft: list[dict[str, Any]],
         adsb_time: float | None,
         dir_cov: float = 1e-6,
+        calibrated: bool = True,
     ) -> dict[str, Identity]:
         """Izleri gunceller ve her iz icin kimlik sonucunu dondurur."""
         track_list = list(tracks)
@@ -82,6 +86,9 @@ class Identifier:
             d_el = el[:, None] - el_p[None, :]
             diff = np.stack([d_az * cos_el[:, None], d_el], axis=-1)
 
+            # P azimut acisindadir; fark ise yay uzunlugunda (cos el ile kisalir).
+            olcek = np.stack([cos_el, np.ones_like(cos_el)], axis=-1)
+            p_pos = p_pos * olcek[:, :, None] * olcek[:, None, :]
             eye = np.eye(2)
             cov = (
                 p_pos[:, None, :, :]
@@ -148,5 +155,6 @@ class Identifier:
                 # Aday var ama hangisi oldugu belli degil: bilinmeyen cisim iddiasi yapilmaz.
                 result[tid] = Identity("ambiguous", None, best_avg[i], updates)
             else:
-                result[tid] = Identity("unknown", None, best_avg[i], updates)
+                status = "unknown" if calibrated else "unverified"
+                result[tid] = Identity(status, None, best_avg[i], updates)
         return result

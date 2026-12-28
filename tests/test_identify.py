@@ -153,3 +153,14 @@ def test_dead_tracks_are_forgotten():
     for k in range(50):
         ident.update(float(k), [_track(k, 0.0, 0.1)], aircraft, adsb_time=float(k))
     assert len(ident._updates) == 1 and len(ident._avg) == 1
+
+
+def test_no_unknown_claim_while_camera_is_shifted():
+    ident = Identifier()
+    far = _aircraft("abc123", [0.0, 10000.0, 1000.0])
+    track = _track(1, 1.0, 0.5)
+    for k in range(MIN_UPDATES):
+        good = ident.update(k * 1.0, [track], [far], k * 1.0)
+    assert good[1].status == "unknown"
+    bad = ident.update(9.0, [track], [far], 9.0, calibrated=False)
+    assert bad[1].status == "unverified"

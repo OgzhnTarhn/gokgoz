@@ -21,6 +21,7 @@ from gokgoz.evaluate import (
     paired_diff_ci,
     recall_at_fppi,
 )
+from gokgoz.labels import flight_shift
 from gokgoz.tophat import tophat_detect
 
 ONBELLEK, KOSULAR = Path("data/aot/onbellek"), Path("runs/etiket")
@@ -108,6 +109,15 @@ def degerlendir(arg):
         s[f"recall_8px_boyut_{b}"] = round(
             float(np.mean([recall_at_fppi(t, 8, FPPI, sinir)[0] for t in tohumlar])), 4
         )
+    m = re.fullmatch(r"sabit(\d+)", ad)
+    if m:  # ADR 2 kontrolu (d): etikete eklenen kayma biliniyor olsaydi
+        geri = []
+        for y in yollar:
+            tohum = int(re.search(r"_s(\d+)$", y.parent.name).group(1))
+            v = flight_shift(np.array(["u"]), float(m.group(1)), "fixed", tohum)[0]
+            geri.append(birlestir(hedef, np.load(y), [v] * len(hedef)))
+        v = [recall_at_fppi(t, 8, FPPI)[0] for t in geri]
+        s["recall_8px_kayma_geri_alinmis"] = round(float(np.mean(v)), 4)
     s["ortalama_kayma_px"], s["medyan_uzaklik_px"] = yer_hatasi(tohumlar[0])
     return ad, s
 
@@ -158,6 +168,7 @@ def main():
         b = " ".join(f"{100 * s[f'recall_8px_boyut_{q}']:5.1f}" for q in BOYUT)
         print(
             f"{k:16s} {r} {b} {s['recall_8px_aralik']} {s['ortalama_kayma_px']} {s['medyan_uzaklik_px']}"
+            f" geri={s.get('recall_8px_kayma_geri_alinmis')}"
         )
     for k, f in farklar.items():
         print(

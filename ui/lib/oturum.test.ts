@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { neden } from "./metin.ts";
+import { araliklar, dogrula, kareNo, kuyruk, saat, sonrakiBilinmeyen, yaylar, yonAdi, type HamIz, type Kimlik, type Oturum } from "./oturum.ts";
+
+const iz = (id: number, x: number, durum: Kimlik): HamIz => [id, x, 0, 0, 20 + x, 0, 0, 1, durum, null, null];
+const o: Oturum = {
+  genislik: 100, yukseklik: 50, sure: 10, adim: 2, baslangic: "13:59", izgara: [],
+  kalibrasyon: { ucak: 3, sure_saat: 3, belirsizlik_derece: 0.02 },
+  kare: [
+    { t: 0, iz: [iz(1, 0, "pending")], adsb: true, saglik: ["no_data", 0, 0] },
+    { t: 2, iz: [iz(1, 1, "known")], adsb: false, saglik: ["ok", 0, 3] },
+    { t: 4, iz: [], adsb: false, saglik: ["ok", 0, 3] },
+    { t: 6, iz: [iz(1, 3, "known"), iz(2, 5, "unknown")], adsb: true, saglik: ["shifted", 0.5, 4] },
+    { t: 8, iz: [iz(1, 4, "known")], adsb: true, saglik: ["shifted", 0.5, 4] },
+  ],
+  olay: [
+    { t: 3, tur: "kimlik", iz: 1, durum: "unknown" },
+    { t: 6, tur: "kimlik", iz: 2, durum: "unknown" },
+    { t: 7, tur: "kimlik", iz: 3, durum: "known" },
+  ],
+};
+
+test("saat ve kare numarasi", () => {
+  assert.equal(saat(o, 95), "14:00:35");
+  assert.equal(kareNo(o, 5.9), 2);
+  assert.equal(kareNo(o, 999), 4);
+  assert.equal(kareNo(o, -3), 0);
+});
+
+test("yon adlari sinirda dogru", () => {
+  assert.equal(yonAdi(359), "kuzey");
+  assert.equal(yonAdi(46), "kuzeydoğu");
+  assert.equal(yonAdi(-90), "batı");
+});
+
+test("kuyruk kopuk izde yalniz son parcayi verir", () => {
+  assert.deepEqual(kuyruk(o, 1, 4), [[3, 0], [4, 0]]);
+  assert.deepEqual(kuyruk(o, 1, 4, 0), [[4, 0]]);
+});
+
+test("yay kimlik degisince parcalanir ve parcalar birlesik kalir", () => {
+  const y = yaylar(o).find((a) => a.id === 1)!;
+  assert.deepEqual(y.parca.map((p) => p.durum), ["pending", "known"]);
+  assert.deepEqual(y.parca[1].nokta[0], y.parca[0].nokta.at(-1));
+});
+
+test("araliklar sona kadar acik kalan durumu kapatir", () => {
+  assert.deepEqual(araliklar(o, (k) => !k.adsb), [[2, 6]]);
+  assert.deepEqual(araliklar(o, (k) => k.saglik[0] === "shifted"), [[6, 10]]);
+});
+
+test("sonraki bilinmeyen incelenenleri atlar ve basa doner", () => {
+  assert.equal(sonrakiBilinmeyen(o, 0, new Set())?.iz, 1);
+  assert.equal(sonrakiBilinmeyen(o, 0, new Set([1]))?.iz, 2);
+  assert.equal(sonrakiBilinmeyen(o, 9, new Set())?.iz, 1);
+  assert.equal(sonrakiBilinmeyen(o, 0, new Set([1, 2])), null);
+});
+
+test("bozuk dosya reddedilir", () => {
+  assert.throws(() => dogrula({ kare: [] }), /bozuk/);
+});
+
+test("bilinmeyen iddiasi kamera denetimine gore yumusar", () => {
+  assert.match(neden("unknown", "ok"), /doğrulandı/);
+  assert.match(neden("unknown", "no_data"), /temkinli/);
+  assert.doesNotMatch(neden("unverified", "shifted"), /yayınlayan bir uçak yok/);
+});

@@ -264,7 +264,10 @@ def _int_or_none(value: Any) -> int | None:
 
 def normalize_adsblol(payload: dict[str, Any], received_t: float) -> list[dict[str, Any]]:
     """adsb.lol yanitini vektorize edilmis ucak sozluklerine cevirir."""
-    aircraft = payload.get("aircraft") if isinstance(payload, dict) else None
+    # adsb.lol "ac", yerel readsb alicisi "aircraft" anahtarini kullanir.
+    aircraft = None
+    if isinstance(payload, dict):
+        aircraft = payload.get("ac", payload.get("aircraft"))
     if not isinstance(aircraft, list):
         return []
     now = _num(payload.get("now"))

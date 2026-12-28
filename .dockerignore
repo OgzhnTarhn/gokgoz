@@ -1,0 +1,9 @@
+*
+!ui
+!cpp
+!docker
+!modeller
+!ornek
+ui/node_modules
+ui/.next
+ui/out

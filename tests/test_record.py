@@ -223,3 +223,26 @@ def test_normalize_adsblol():
     out = normalize_adsblol(payload, received_t=1_700_000_000.0)
     assert [a["icao"] for a in out] == ["ok1", "ok2"]
     assert [a["t"] for a in out] == pytest.approx([1_700_000_000.0 - 15.0, 1_700_000_000.0])
+
+
+def test_normalize_live_adsblol_shape():
+    # Canli API yanitinin bicimi (deger ve kimlik uydurma)
+    row = {
+        "hex": "780000",
+        "type": "adsb_icao",
+        "alt_baro": 37000,
+        "alt_geom": 36800,
+        "gs": 505.9,
+        "track": 123.5,
+        "baro_rate": 0,
+        "category": "A5",
+        "lat": 40.0,
+        "lon": 32.0,
+        "nic": 8,
+        "nac_p": 9,
+        "seen_pos": 0.767,
+    }
+    out = normalize_adsblol({"ac": [row], "msg": "No error", "now": 1_700_000_000_000}, 0.0)
+    assert len(out) == 1 and out[0]["category"] == "A5"
+    assert out[0]["t"] == pytest.approx(1_700_000_000.0 - 0.767)
+    assert out[0]["h"] == pytest.approx(36800 * 0.3048)

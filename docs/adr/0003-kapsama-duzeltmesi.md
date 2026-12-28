@@ -17,3 +17,7 @@ Kovaryans sabit **1,5** katsayısıyla büyütülür (geliştirmede %96,0 / %94,
 ## Doğrulama
 Katsayı seçilirken hiç kullanılmamış bir günün (2026-12-21) trafiği ve yeni tohumlarla 400 deneme, bir kez koşulur.
 Ölçüt değişmedi: %90-99. Geçmezse öyle yazılır; katsayı bu güne bakılarak yeniden ayarlanmaz.
+
+## Sonuç (2026-12-28, bir kez koşuldu)
+2026-12-21 trafiği, 400 deneme: merkez **%96,7** [94,5-98,3], köşe **%94,2** [91,5-96,3]. K-c **geçti**.
+Medyan hata 0,32 mrad. Düzeltmesiz ilk ölçüm (`kalibrasyon_kapsama.json`) kayıtta duruyor.
