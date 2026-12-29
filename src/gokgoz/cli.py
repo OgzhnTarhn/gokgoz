@@ -7,6 +7,7 @@ import os
 import time
 import urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 
 import numpy as np
@@ -81,11 +82,23 @@ def make_source(uri, fps):
     return SyntheticSource(fps=fps) if uri == "sentetik" else VideoSource(uri, fps)
 
 
+def ask(poller):
+    """ADS-B yoklamasi: (olay turu, veri) ya da sirasi gelmediyse None."""
+    reply = poller.poll()
+    if reply is None:
+        return None
+    if "error" in reply:
+        return "adsb_error", {"error": reply["error"]}
+    return "adsb", {"aircraft": normalize_adsblol(reply, time.time())}
+
+
 def record(source, poller, out, seconds, save_frames=False, clock=time.monotonic, sleep=time.sleep):
     """Kaynak ya da ADS-B kopsa da surer; her olay (kopma dahil) kayda gecer."""
     out, start, connected, tick = Path(out), clock(), None, 0
     config = {"source": type(source).__name__, "fps": source.fps, "adsb": poller is not None}
-    with Recorder(out, config) as rec:
+    # Yavas ADS-B yaniti kareleri bekletmesin diye istek ayri is parcaciginda yapilir.
+    pending = None
+    with ThreadPoolExecutor(1) as pool, Recorder(out, config) as rec:
         while clock() - start < seconds:
             img = source.read()
             if (img is not None) != connected:
@@ -101,11 +114,12 @@ def record(source, poller, out, seconds, save_frames=False, clock=time.monotonic
                     ok, buf = cv2.imencode(".png", img)
                     (out / row["file"]).write_bytes(buf.tobytes())
                 rec.write("frame", row)
-            if poller is not None and (reply := poller.poll()) is not None:
-                if "error" in reply:
-                    rec.write("adsb_error", {"error": reply["error"]})
-                else:
-                    rec.write("adsb", {"aircraft": normalize_adsblol(reply, time.time())})
+            if poller is not None:
+                pending = pending or pool.submit(ask, poller)
+                if wait([pending], timeout=min(0.02, 0.1 / source.fps)).done:
+                    if event := pending.result():
+                        rec.write(*event)
+                    pending = None
             tick += 1
             sleep(max(0.0, start + tick / source.fps - clock()))
     source.close()

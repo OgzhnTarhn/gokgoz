@@ -1,4 +1,5 @@
 import json
+import time
 
 import numpy as np
 import pytest
@@ -80,3 +81,15 @@ def test_command_line(tmp_path, capsys):
 def test_poll_interval_stays_usable_for_calibration():
     assert cli.poll_interval(3600) == 15.0
     assert cli.poll_interval(3 * 3600) == 24.0  # MAX_GAP 45 sn altinda
+
+
+def test_slow_adsb_does_not_stall_frames(tmp_path):
+    def fetch():
+        time.sleep(0.5)
+        return {"now": 0, "ac": []}
+
+    poller = AdsbPoller(fetch, min_interval=0.01)
+    cli.record(cli.SyntheticSource(fps=20.0), poller, tmp_path / "k", 1.5)
+    s = cli.summary(tmp_path / "k")
+    assert s["events"]["adsb"] >= 2
+    assert s["longest_frame_gap_s"] < 0.3
