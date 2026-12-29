@@ -96,7 +96,7 @@ def grup(r, d, hedef, kus, agac, n, aygit):
         for ox, oy, yr in b:
             m = (eks[None] - ox) ** 2 + (eks[:, None] - oy) ** 2 < yr**2
             yoksay[j, 0] |= torch.from_numpy(m)
-    x = torch.from_numpy(np.stack(x))[:, None].float() / 255
+    x = torch.from_numpy(np.stack(x)).to(aygit)[:, None].float() / 255
     kazanc = torch.from_numpy(r.uniform(0.7, 1.4, (n, 1, 1, 1))).float().to(aygit)
     orta = x.mean((2, 3), keepdim=True)
     return ((x - orta) * kazanc + orta).clamp(0, 1), noktalar, yoksay.to(aygit)
@@ -106,6 +106,7 @@ def egit(a):
     aygit = "cuda"
     torch.backends.cudnn.benchmark = True
     d, k = yukle("egitim")
+    d = np.asarray(d[:])  # 1,2 GB; rastgele okuma diskten yavas kaliyor
     _, hedef, _, kus = kare_bilgisi(k, len(d), egitim=True)
     agac = sinif_agaci(k)
     for tohum in a.tohum:
