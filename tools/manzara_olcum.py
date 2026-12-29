@@ -66,6 +66,10 @@ def tek_kamera(arg):
     m, saat, kareler = yukle(kamera)
     isik = np.array([k[m].mean() for k in kareler])
     ref = np.flatnonzero(isik >= GUNDUZ)[:REFERANS]
+    if len(ref) < REFERANS or ref[-1] + 1 >= len(kareler):
+        # Kurulamayan kamera basarisiz sayilir; esik test verisine gore degistirilmez.
+        yok = {"kamera": kamera, "kare": len(kareler), "uygun": False, "neden": "gunduz karesi az"}
+        return [yok | {"gunduz_kare": len(ref)} for _ in ayarlar]
     akis = np.arange(ref[-1] + 1, len(kareler))
     akis = akis[saat[akis] <= saat[ref[-1]] + 24 * GUN]
     return [olc(kamera, m, saat, kareler, isik, ref, akis, *a) for a in ayarlar]
