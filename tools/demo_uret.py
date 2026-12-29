@@ -23,10 +23,11 @@ from gokgoz.calibrate import (
     direction_covariance,
     trustworthy,
 )
-from gokgoz.camera import focal_from_hfov, in_image, project, unproject
+from gokgoz.camera import focal_from_hfov, in_image, project
 from gokgoz.geo import apparent_direction, azel_to_unit, enu_to_azel
 from gokgoz.health import HealthMonitor, flight_offset
 from gokgoz.identify import Identifier
+from gokgoz.session import sky_grid
 from gokgoz.simulate import SimConfig, observe, pointing_error, report
 from gokgoz.tracker import Tracker
 
@@ -179,26 +180,7 @@ def main():
             h = saglik.state
             kareler.append({"t": round(float(simdi), 1), "iz": satir, "adsb": not kesinti,
                             "saglik": [h.status, round(np.degrees(h.shift_rad), 3), h.n_flights]})  # fmt: skip
-    # Gorus alani izgarasi: kestirilen kamerayla azimut ve yukseklik cizgileri
-    u = unproject(cal.p, np.array([[0, 0], [G, 0], [0, Y], [G, Y], [G / 2, 0], [G / 2, Y]], float))
-    az, el, _ = enu_to_azel(u)
-    az = np.degrees(np.mod(az + np.pi, 2 * np.pi) - np.pi)
-    izgara = []
-    for tur, degerler, aralik in (
-        ("az", range(int(az.min() // 10) * 10, int(az.max()) + 10, 10), np.arange(0, 75, 1.0)),
-        ("el", range(10, 70, 10), np.arange(az.min() - 5, az.max() + 5, 1.0)),
-    ):
-        for v in degerler:
-            a, e = (
-                (np.full(len(aralik), v), aralik)
-                if tur == "az"
-                else (aralik, np.full(len(aralik), v))
-            )
-            px, ok = project(cal.p, azel_to_unit(np.radians(a), np.radians(e)))
-            ok &= in_image(px, G, Y)
-            if ok.sum() > 2:
-                izgara.append({"tur": tur, "derece": int(v) % 360 if tur == "az" else int(v),
-                               "px": [yuvarla(c, 0) for c in px[ok]]})  # fmt: skip
+    izgara = sky_grid(cal.p, G, Y)
     veri = {
         "benzetim": True, "genislik": G, "yukseklik": Y, "sure": SURE, "adim": DT * YAZ,
         "baslangic": "13:00", "kare": kareler, "olay": olaylar, "izgara": izgara,
