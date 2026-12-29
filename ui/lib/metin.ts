@@ -34,13 +34,19 @@ export const yer = (z: HamIz) => `${s0(z[3])}° ${yonAdi(z[3])}, ${s0(z[4])}° y
 export function olayMetni(e: Olay): string {
   if (e.tur === "adsb") return e.durum === "koptu" ? "Uçuş verisi kesildi" : "Uçuş verisi geri geldi";
   if (e.tur === "saglik") {
-    return e.durum === "shifted" ? `Kamera kaymış, yaklaşık ${s1(e.kayma_derece ?? 0)}°` : e.durum === "ok" ? "Kamera yönü doğrulandı" : "Kamera yönü şüpheli";
+    return e.durum === "shifted" ? `Kamera kaymış, yaklaşık ${e.ucak ? s1(e.kayma_derece ?? 0) : s2(e.kayma_derece ?? 0)}°` : e.durum === "ok" ? "Kamera yönü doğrulandı" : "Kamera yönü şüpheli";
   }
   return `İz ${e.iz}: ${DURUM[e.durum as Kimlik].toLocaleLowerCase("tr-TR")}`;
 }
 
-export function saglikMetni(kare: Kare): { sinif: "" | "dikkat" | "kotu"; baslik: string; aciklama: string } {
+export function saglikMetni(kare: Kare, benzetim = true): { sinif: "" | "dikkat" | "kotu"; baslik: string; aciklama: string } {
   const [durum, kayma, ucak] = kare.saglik;
+  if (durum === "shifted" && ucak === 0) {
+    return { sinif: "kotu", baslik: "Kamera oynadı, yönlere güvenmeyin", aciklama: `Durağan manzara yaklaşık ${s2(kayma)}° kaymış görünüyor. Bu andan sonra bilinmeyen cisim kararı verilmez.` };
+  }
+  if (!benzetim && durum === "no_data") {
+    return { sinif: "dikkat", baslik: "Kamera yönü ayrıca doğrulanmadı", aciklama: "Yön, bu kaydın kendi uçuşlarıyla bulundu. Bağımsız doğrulama için ikinci bir kayıt gerekir." };
+  }
   if (durum === "shifted") {
     return { sinif: "kotu", baslik: "Kamera kaymış, yönlere güvenmeyin", aciklama: `Son ${ucak} uçuş aynı yöne sapıyor, yaklaşık ${s1(kayma)}°. Kamerayı sabitleyip yeniden kalibre edin.` };
   }

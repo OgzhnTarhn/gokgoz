@@ -19,6 +19,8 @@ button.ana { background: var(--color-primary); color: var(--color-on-primary); b
 .ust p { flex: 1 1 20rem; color: var(--color-text-muted); font-size: var(--t-sm); max-width: 75ch; }
 .ust div { display: flex; flex-wrap: wrap; gap: var(--s2); }
 
+.uyari { margin: 0 var(--s4) var(--s3); padding: var(--s3); background: var(--color-danger-bg); color: var(--color-text); }
+
 .ekran { display: grid; gap: var(--s4); padding: 0 var(--s4) var(--s5); grid-template-columns: minmax(0, 1fr); }
 .sahne { min-width: 0; }
 .yan { display: grid; gap: var(--s5); align-content: start; min-width: 0; }

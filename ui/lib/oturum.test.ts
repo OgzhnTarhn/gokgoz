@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { neden } from "./metin.ts";
-import { araliklar, dogrula, kareNo, kuyruk, saat, sonrakiBilinmeyen, yaylar, yonAdi, type HamIz, type Kimlik, type Oturum } from "./oturum.ts";
+import { neden, saglikMetni } from "./metin.ts";
+import { araliklar, dogrula, kareAni, kareNo, kuyruk, saat, sonrakiBilinmeyen, yaylar, yonAdi, type HamIz, type Kimlik, type Oturum } from "./oturum.ts";
 
 const iz = (id: number, x: number, durum: Kimlik): HamIz => [id, x, 0, 0, 20 + x, 0, 0, 1, durum, null, null];
 const o: Oturum = {
@@ -59,10 +59,29 @@ test("sonraki bilinmeyen incelenenleri atlar ve basa doner", () => {
 
 test("bozuk dosya reddedilir", () => {
   assert.throws(() => dogrula({ kare: [] }), /bozuk/);
+  assert.throws(() => dogrula(null), /bozuk/);
+  assert.throws(() => dogrula({ ...o, adim: 0 }), /bozuk/);
+  assert.throws(() => dogrula({ ...o, baslangic: "<b>" }), /bozuk/);
+  assert.equal(dogrula(o), o);
 });
 
 test("bilinmeyen iddiasi kamera denetimine gore yumusar", () => {
   assert.match(neden("unknown", "ok"), /doğrulandı/);
   assert.match(neden("unknown", "no_data"), /temkinli/);
   assert.doesNotMatch(neden("unverified", "shifted"), /yayınlayan bir uçak yok/);
+});
+
+test("esit aralikli olmayan karelerde dogru kare ve saat", () => {
+  const g: Oturum = { ...o, benzetim: false, baslangic: "10:00:05", kare: [0, 2.03, 4.01, 9].map((t) => ({ ...o.kare[0], t })) };
+  assert.equal(kareNo(g, 2), 0);
+  assert.equal(kareNo(g, 8.9), 2);
+  assert.equal(kareAni(g, 2), 2.03);
+  assert.equal(kareAni(g, 2.03), 2.03);
+  assert.equal(kareAni(g, 9.5), g.sure);
+  assert.equal(saat(g, 55), "10:01:00");
+});
+
+test("gercek kayit kendi ucuslariyla dogrulanmis sayilmaz", () => {
+  assert.match(saglikMetni(o.kare[0], false).aciklama, /kendi uçuşlarıyla/);
+  assert.match(saglikMetni({ ...o.kare[0], saglik: ["shifted", 0.09, 0] }, false).aciklama, /manzara.*0,09/);
 });

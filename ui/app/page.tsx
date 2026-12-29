@@ -5,7 +5,7 @@ import { Gok } from "../components/Gok";
 import { Serit } from "../components/Serit";
 import { Simge } from "../components/Simge";
 import { DURUM, neden, olayMetni, s0, s1, s2, saglikMetni, yer } from "../lib/metin";
-import { dogrula, kareNo, saat, sonrakiBilinmeyen, type Oturum } from "../lib/oturum";
+import { dogrula, kareAni, kareNo, saat, sonrakiBilinmeyen, type Oturum } from "../lib/oturum";
 
 const HIZLAR = [1, 10, 60];
 
@@ -20,7 +20,13 @@ export default function Sayfa() {
       .catch((e: Error) => setHata(e.message));
   }, []);
   useEffect(yukle, [yukle]);
-  if (o) return <Ekran o={o} />;
+  const dosyaAc = useCallback((dosya: File) => {
+    setHata(null);
+    dosya.text()
+      .then((m) => setO(dogrula(JSON.parse(m))))
+      .catch(() => setHata(`${dosya.name} açılamadı.`));
+  }, []);
+  if (o) return <Ekran key={`${o.baslangic}-${o.sure}-${o.kare.length}`} o={o} hata={hata} dosyaAc={dosyaAc} />;
   return (
     <main className="tam" id="icerik">
       <h1>Gökgöz</h1>
@@ -36,7 +42,7 @@ export default function Sayfa() {
   );
 }
 
-function Ekran({ o }: { o: Oturum }) {
+function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: (d: File) => void }) {
   const [t, setT] = useState(() => o.kare.find((k) => k.iz.length > 0)?.t ?? 0);
   const [oynuyor, setOynuyor] = useState(false);
   const [hiz, setHiz] = useState(10);
@@ -44,13 +50,14 @@ function Ekran({ o }: { o: Oturum }) {
   const [incelenen, setIncelenen] = useState<ReadonlySet<number>>(new Set());
   const [kisayol, setKisayol] = useState(true);
   const [duyuru, setDuyuru] = useState("");
+  const secici = useRef<HTMLInputElement>(null);
   const yardim = useRef<HTMLDialogElement>(null);
   const ayrinti = useRef<HTMLHeadingElement>(null);
 
   const i = kareNo(o, t);
   const kare = o.kare[i];
   const iz = kare.iz.find((z) => z[0] === secili) ?? null;
-  const saglik = saglikMetni(kare);
+  const saglik = saglikMetni(kare, o.benzetim !== false);
   const siradaki = useMemo(() => sonrakiBilinmeyen(o, t, incelenen), [o, t, incelenen]);
 
   useEffect(() => {
@@ -75,7 +82,7 @@ function Ekran({ o }: { o: Oturum }) {
   const git = useCallback((an: number, id?: number) => {
     setOynuyor(false);
     // Olay iki kare arasina dusebilir; iz gorunur olsun diye sonraki kareye yuvarlanir.
-    setT(Math.min(o.sure, Math.ceil(an / o.adim) * o.adim));
+    setT(Math.min(o.sure, kareAni(o, an)));
     if (id !== undefined) setSecili(id);
   }, [o]);
   const bilinmeyeneGit = useCallback(() => {
@@ -120,12 +127,24 @@ function Ekran({ o }: { o: Oturum }) {
       <a className="atla" href="#icerik">İçeriğe atla</a>
       <header className="ust">
         <h1>Gökgöz</h1>
-        <p>Benzetim oturumu. Uçak yolları gerçek (adsb.lol, ODbL), kamera ve tespitler benzetim. Referans nokta gerçek bir kamera konumu değil.</p>
+        {o.benzetim === false ? (
+          <p>Gerçek kamera kaydı. Uçuş verisi adsb.lol (ODbL). Yön ve saat birlikte kameranın yerini ele verebilir; ekran görüntüsü paylaşmayın.</p>
+        ) : (
+          <p>Benzetim oturumu. Uçak yolları gerçek (adsb.lol, ODbL), kamera ve tespitler benzetim. Referans nokta gerçek bir kamera konumu değil.</p>
+        )}
         <div>
+          <input ref={secici} type="file" accept=".json,application/json" hidden
+            onChange={(e) => {
+              const dosya = e.target.files?.[0];
+              e.target.value = "";
+              if (dosya) dosyaAc(dosya);
+            }} />
+          <button type="button" onClick={() => secici.current?.click()}>Oturum dosyası aç</button>
           <button type="button" onClick={temaDegistir}>Açık/koyu görünüm</button>
           <button type="button" onClick={() => yardim.current?.showModal()}>Kısayollar</button>
         </div>
       </header>
+      {hata && <p role="alert" className="uyari">{hata} <code>gokgoz isle</code> komutunun yazdığı oturum.json dosyasını seçin. Açık oturum değişmedi.</p>}
       <p className="gizli" role="status">{duyuru}</p>
       <main className="ekran" id="icerik">
         <section className="sahne" aria-label="Gökyüzü ve zaman">

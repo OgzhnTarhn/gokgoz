@@ -23,6 +23,8 @@ export interface Olay {
 }
 
 export interface Oturum {
+  /** false: gercek kamera kaydi; yoksa ya da true ise benzetim. */
+  benzetim?: boolean;
   genislik: number;
   yukseklik: number;
   sure: number;
@@ -46,13 +48,28 @@ export function yonAdi(derece: number): string {
 }
 
 export function kareNo(o: Oturum, t: number): number {
-  return Math.max(0, Math.min(o.kare.length - 1, Math.floor(t / o.adim + 1e-9)));
+  // Gercek kayitta kareler tam esit aralikli degildir; t'den once gelen son kare aranir.
+  let alt = 0;
+  let ust = o.kare.length - 1;
+  while (alt < ust) {
+    const orta = Math.ceil((alt + ust) / 2);
+    if (o.kare[orta].t <= t + 1e-9) alt = orta;
+    else ust = orta - 1;
+  }
+  return alt;
 }
 
-/** Oturum saniyesini yerel saate cevirir: 13:00 + 95 sn -> 13:01:35 */
+/** Verilen andan once olmayan ilk karenin zamani; olay iki kare arasina dusebilir. */
+export function kareAni(o: Oturum, an: number): number {
+  const i = kareNo(o, an);
+  if (o.kare[i].t >= an - 1e-9) return o.kare[i].t;
+  return o.kare[i + 1]?.t ?? o.sure;
+}
+
+/** Oturum saniyesini yerel saate cevirir: 13:00 + 95 sn -> 13:01:35. Baslangic saniye de icerebilir. */
 export function saat(o: Oturum, t: number): string {
-  const [s, d] = o.baslangic.split(":").map(Number);
-  const n = s * 3600 + d * 60 + Math.floor(t);
+  const [s, d, sn = 0] = o.baslangic.split(":").map(Number);
+  const n = s * 3600 + d * 60 + sn + Math.floor(t);
   return [Math.floor(n / 3600) % 24, Math.floor(n / 60) % 60, n % 60].map((v) => String(v).padStart(2, "0")).join(":");
 }
 
@@ -105,7 +122,10 @@ export function sonrakiBilinmeyen(o: Oturum, t: number, incelenen: ReadonlySet<n
 
 export function dogrula(v: unknown): Oturum {
   const o = v as Oturum;
-  if (!o || !Array.isArray(o.kare) || o.kare.length === 0 || !Array.isArray(o.olay)) {
+  const olcu = o && [o.genislik, o.yukseklik, o.sure, o.adim].every((x) => Number.isFinite(x) && x > 0);
+  const liste = o && [o.kare, o.olay, o.izgara].every(Array.isArray) && o.kare.length > 0;
+  const kareler = liste && o.kare.every((k) => Number.isFinite(k?.t) && Array.isArray(k.iz) && Array.isArray(k.saglik));
+  if (!olcu || !kareler || !o.kalibrasyon || !/^\d{2}:\d{2}(:\d{2})?$/.test(o.baslangic)) {
     throw new Error("Oturum dosyası eksik ya da bozuk.");
   }
   return o;
