@@ -1,0 +1,38 @@
+{
+ "kare": 2550,
+ "dizi": 51,
+ "ucus": 40,
+ "secim": [
+  0.3,
+  4,
+  0.0001
+ ],
+ "dedektor_recall": 0.5588,
+ "dedektor_aralik": [
+  0.4392,
+  0.7099
+ ],
+ "takip_recall": 0.6368,
+ "takip_aralik": [
+  0.4993,
+  0.774
+ ],
+ "fark": 0.078,
+ "fark_aralik": [
+  0.0137,
+  0.1391
+ ],
+ "isinmis_dedektor_takip": [
+  0.5402,
+  0.6514
+ ],
+ "kimlik": {
+  "gorunen": 46,
+  "izlenen": 32,
+  "tek_kimlik": 32
+ },
+ "medyan_hareket_px": [
+  8.35,
+  2.63
+ ]
+}

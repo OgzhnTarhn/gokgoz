@@ -33,3 +33,8 @@ olarak işlenir, istatistikte tek uçuş sayılır. Toplam 51 test ve 18 doğrul
 
 Ölçütler **değişmedi** ve başlangıç kareleri hesaptan çıkarılmadı. Ek bilgi olarak, ölçüt sayılmadan, 15. kareden sonraki
 recall da raporlanır; sürekli çalışan bir kamerada başlangıç payı küçüktür.
+
+## Sonuç (test, 2026-12-29, bir kez koşuldu)
+40 uçuş, 51 dizi, 2.550 kare. Tek kare **%55,9**, takiple **%63,7**: fark 7,8 puan [1,4-13,9]. S-a **geçti**, ama aralığın alt ucu
+5 puanın altında; yani kazanç var, 5 puandan büyük olduğu kesin değil. İzlenebilen 32 hedefin 32'si tek kimlikle izlendi:
+S-b **geçti**. Görünen 46 hedefin 14'ü karelerinin yarısında bile izlenemedi. Diziler 5 saniyeliktir, daha uzun süre ölçülmedi.

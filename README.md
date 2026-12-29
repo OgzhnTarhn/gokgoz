@@ -38,6 +38,8 @@ halkasını önceden yazılmış ölçütlerle ölçmek ve sistemin kendi hatas�
 | H3 | Etiketi tepeye oturtmanın geri kazandırdığı | ≥ %50 | %67 | geçti |
 | T-a | Kimliği hiç değişmeden izlenen uçak | ≥ %90 | %93,8 | geçti |
 | T-b | Filtrenin dürüstlüğü (NEES / serbestlik) | 0,8-1,25 | 0,95 | geçti |
+| S-a | Gerçek dizide takip, tek kareye göre (test) | ≥ 5 puan fark | %63,7 ve %55,9 | geçti |
+| S-b | Gerçek dizide tek kimlikle izlenen hedef | ≥ %80 | %100 (32/32) | geçti |
 | C-a | C++ ile Python farkı (tam model) | ≤ 0,1 px; ≤ 0,001 | 0,0001 px; 0,00001 | geçti |
 | C-b | 2448x2048 kare, 4 çekirdek, p95 (tam model) | ≤ 250 ms | 525 ms | **tutmadı** |
 | C-a | C++ ile Python farkı (hızlı model) | ≤ 0,1 px; ≤ 0,001 | 0,0002 px; 0,00001 | geçti |
@@ -108,8 +110,10 @@ C++ testleri: önce `docker build -t gokgoz-cpp -f docker/cpp.Dockerfile docker`
 
 - Benzetim kamerası gerçek merceğin, sisin, titreşimin ve bulutun hatasını içermez. Trafik sayıları üst sınırdır.
 - Dedektör, havadan çekilmiş gri görüntüyle eğitildi. Yerdeki renkli kamerada yeniden ölçülmesi gerekir.
-- Trafik azsa hata büyür: güneybatıya bakan kamerada 3 saatlik hata kuzeyin 4 katı ve 56 çözümün 2'si fark edilmeden yanlış.
-- Tespit ve takip gerçek videoda birlikte ölçülmedi; takip sonuçları benzetim tespitleriyledir.
+- Trafik azsa hata büyür: güneybatıya bakan kamerada 3 saatlik hata kuzeyin 4 katı ve eşiksiz 56 çözümün 2'si yanlıştı. Artık belirsizliği
+  2 mrad'ı aşan çözüm reddediliyor ([ADR 5](docs/adr/0005-guven-esigi.md)); bu yönlerde daha uzun kayıt gerekir.
+- Tespit ve takip gerçek görüntüde birlikte yalnız 5 saniyelik, havadan çekilmiş dizilerde ölçüldü; 46 hedefin 14'ü
+  izlenemedi ([ADR 6](docs/adr/0006-gercek-dizide-takip.md)). T-a ve T-b benzetim tespitleriyledir.
 - Tek kamera uzaklık ölçemez. Uzaklık yalnız uçağın kendi yayınından gelir.
 - "Bilinmeyen cisim", yalnız "bu yönde yayın yapan uçak bulunamadı" demektir.
 - Saha adımları: [docs/SAHA_KAYDI.md](docs/SAHA_KAYDI.md).
