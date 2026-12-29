@@ -32,6 +32,10 @@ Komutlar **tek tek** çalıştırılmalı.
 Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğuşma izi bırakan yüksek uçaklar ve model kuşların
 %96'sına da tepki veriyor. Manzara testinde en az bir kamera yeterli gündüz karesi olmadığı için kurulamıyor; başarısız sayılacak.
 
+Ölçümden sonra eklenen, yalnız birim testi olan özellikler: `isle` çekim sırasında kameranın oynadığını manzaradan anlar
+(`--manzara`), güvenilir kayıt için ekran oturumu yazar; arayüz bu dosyayı açar ve gerçek kaydı benzetimden ayırır.
+`tools/demo_uret.py` açı ızgarasını artık ortak modülden alır; demo bu değişiklikten sonra yeniden üretilmedi.
+
 ## Eksikler, önem sırasıyla
 
 1. **Saha kaydı.** Gerçek kamerayla hiçbir şey ölçülmedi. Adımlar: `docs/SAHA_KAYDI.md`.

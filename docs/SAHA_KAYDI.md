@@ -28,6 +28,14 @@ uv run gokgoz isle data/saha/video.mp4 --baslangic 2026-12-30T10:00:05+03:00 --y
 "kalibrasyon güvenilir" demiyorsa sonuç kullanılmaz. Raporda konum yazmaz; ama yön, saat ve uçak kimliği birlikte konumu ele
 verebilir, bu yüzden `data/saha/` dışına çıkarma. Bu komut gerçek telefon videosuyla henüz denenmedi.
 
+İsteğe bağlı iki maske, videoyla aynı boyutta siyah beyaz PNG'dir:
+- `--maske`: beyaz yerler gökyüzüdür, tespit yalnız orada aranır. Çatı ve direklerden gelen yanlış alarmı keser.
+- `--manzara`: beyaz yerler kıpırdamayan ufuk ya da çatı çizgisidir. Pencere ve sokağı beyaz yapma. Telefon çekim sırasında
+  oynarsa komut bunu fark eder, yalnız öncesini kullanır ve sonrasında "bilinmeyen cisim" demez.
+
+Kalibrasyon güvenilirse `data/saha/sonuc/oturum.json` da yazılır. Arayüzde "Oturum dosyası aç" düğmesiyle seçince kayıt
+ekranda oynar. Dosya tarayıcıdan dışarı gönderilmez.
+
 ## Kabul
 Açık havada 3 saatte en az 5 uçak hem görünmeli hem eşleşmeli. Trafik ölçümü bu sayının rahat aşılacağını gösteriyor;
 belirsiz olan kontrast ve pustur.
