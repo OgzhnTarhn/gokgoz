@@ -439,3 +439,15 @@ def direction_covariance(cal: Calibration, px) -> np.ndarray:
     """Kamera belirsizliginin verilen piksellerdeki yon hatasi kovaryansi (rad^2)."""
     j = direction_jacobian(cal.p, np.atleast_2d(np.asarray(px, dtype=float)))
     return j @ cal.cov[:8, :8] @ j.transpose(0, 2, 1)
+
+
+def reported_sigma(cal: Calibration) -> float:
+    """Kalibrasyonun goruntu merkezindeki yon belirsizligi (rad)."""
+    return float(np.sqrt(np.trace(direction_covariance(cal, cal.p[4:6])[0])))
+
+
+def trustworthy(cal: Calibration | None, min_aircraft: int = 3, max_sigma: float = 2e-3) -> bool:
+    """ADR 5: cozum kullanilabilir mi, yoksa kayda devam mi edilmeli."""
+    if cal is None or not cal.converged or len(cal.used) < min_aircraft:
+        return False
+    return reported_sigma(cal) <= max_sigma

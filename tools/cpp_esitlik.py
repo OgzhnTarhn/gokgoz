@@ -59,7 +59,9 @@ def main():
         for i in sec:
             cv2.imwrite(str(g / "kare" / f"{i:05d}.png"), np.asarray(d[i]))
         f = 3012.0  # demo kamerasiyla ayni mertebede; tespit karsilastirmasini etkilemez
-        (g / "kalib.json").write_text(json.dumps({"p": [0.0, 0.5, 0.0, f, 1224.0, 1024.0, 0.0, 0.0]}))
+        (g / "kalib.json").write_text(
+            json.dumps({"p": [0.0, 0.5, 0.0, f, 1224.0, 1024.0, 0.0, 0.0]})
+        )
         komut = (
             "cmake -S /src/cpp -B /tmp/b -G Ninja >/dev/null && ninja -C /tmp/b gokgoz_run >/dev/null"
             " && /tmp/b/gokgoz_run --model /is/model.onnx --calib /is/kalib.json"

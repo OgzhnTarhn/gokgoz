@@ -28,7 +28,9 @@ def oku(ad):
 
 def satirlar():
     def ekle(kod, ne, olcut, deger, gecti):
-        cikti.append(f"| {kod} | {ne} | {olcut} | {deger} | {'geçti' if gecti else '**tutmadı**'} |")
+        cikti.append(
+            f"| {kod} | {ne} | {olcut} | {deger} | {'geçti' if gecti else '**tutmadı**'} |"
+        )
 
     cikti = []
     if v := oku("kalibrasyon_dogrula"):
@@ -38,7 +40,13 @@ def satirlar():
              f"{s(a)}; {s(b)} mrad", a <= 1 and b <= 2.5)  # fmt: skip
         if y := oku("kalibrasyon_sure"):
             m = y["yon0_saat3_sahte0.1"]["medyan_mrad"]
-            ekle("K-b", "Uçuşların %10'u sahte konumlu", "medyan ≤ 1,5 mrad", f"{s(m)} mrad", m <= 1.5)
+            ekle(
+                "K-b",
+                "Uçuşların %10'u sahte konumlu",
+                "medyan ≤ 1,5 mrad",
+                f"{s(m)} mrad",
+                m <= 1.5,
+            )
         c = [k["kapsama_merkez"][0], k["kapsama_kose"][0]]
         ekle("K-c", "Bildirilen %95 bölgenin gerçek kapsaması", "%90-99",
              f"merkez {yuzde(c[0])}, köşe {yuzde(c[1])}", all(0.9 <= x <= 0.99 for x in c))  # fmt: skip
@@ -47,6 +55,16 @@ def satirlar():
         ekle("K-d", "0,5° kaymayı fark etme; yanlış alarm", "≤ 5 uçak; ≤ 1 / 7 gün",
              f"{s(m, 0)} uçak; {s(y['yedi_gunde'])} (üst sınır {s(y['yedi_gunde_ust_sinir_95'])})",
              m <= 5 and y["yedi_gunde"] <= 1)  # fmt: skip
+    if v := oku("kalibrasyon_guven"):
+        n = sum(x["guvenilir"] for x in v.values())
+        k = sum(x["guvenilir_yanlis"] for x in v.values())
+        ekle("G-a", "Güvenilir denen çözümde 5 mrad üstü hata", "≤ %1", f"{n} çözümde {k}",
+             k <= 0.01 * n)  # fmt: skip
+        u = {y: v[f"yon{y}_saat3_sahte0.0"] for y in (0, 180, 225, 270)}
+        o = {y: x["guvenilir"] / x["cozulen"] for y, x in u.items()}
+        g = min(o[y] for y in (180, 225, 270))
+        ekle("G-b", "Eşiğin koruduğu 3 saatlik çözüm", "kuzey ≥ %95; güney ≥ %80",
+             f"{yuzde(o[0], 0)}; en az {yuzde(g, 0)}", o[0] >= 0.95 and g >= 0.8)  # fmt: skip
     if v := oku("etiket_test"):
         k, f = v["kosullar"], v["temizden_kayip"]
         t, h = k["temiz"]["recall_8px"], k["tophat"]["recall_8px"]
@@ -55,7 +73,9 @@ def satirlar():
         x = f["sabit4"]["fark_puan"]
         ekle("H1", "4 piksel sabit etiket kaymasının bedeli", "< 5 puan", f"{s(x, 1)} puan", x < 5)
         x = f["sabit16"]["fark_puan"]
-        ekle("H2", "16 piksel sabit etiket kaymasının bedeli", "> 20 puan", f"{s(x, 1)} puan", x > 20)
+        ekle(
+            "H2", "16 piksel sabit etiket kaymasının bedeli", "> 20 puan", f"{s(x, 1)} puan", x > 20
+        )
         g = 1 - f["sabit16+tepe"]["fark_puan"] / x if x else 0
         ekle("H3", "Etiketi tepeye oturtmanın geri kazandırdığı", "≥ %50", yuzde(g, 0), g >= 0.5)
     if v := oku("izleme"):
@@ -64,13 +84,27 @@ def satirlar():
              k["tek_kimlik_orani"] >= 0.9)  # fmt: skip
         ekle("T-b", "Filtrenin dürüstlüğü (NEES / serbestlik)", "0,8-1,25", s(k["nees_bolu_sd"]),
              0.8 <= k["nees_bolu_sd"] <= 1.25)  # fmt: skip
+    if v := oku("dizi_test"):
+        t, d, f = v["takip_recall"], v["dedektor_recall"], v["fark"]
+        ekle("S-a", "Gerçek dizide takip, tek kareye göre (test)", "≥ 5 puan fark",
+             f"{yuzde(t)} ve {yuzde(d)}", f >= 0.05)  # fmt: skip
+        k = v["kimlik"]
+        o = k["tek_kimlik"] / k["izlenen"] if k["izlenen"] else 0
+        ekle("S-b", "Gerçek dizide tek kimlikle izlenen hedef", "≥ %80",
+             f"{yuzde(o, 0)} ({k['tek_kimlik']}/{k['izlenen']})", o >= 0.8)  # fmt: skip
     for ad, kod in (("cpp", "tam model"), ("cpp_hizli", "hızlı model")):
         if v := oku(ad):
             a, b = v["en_buyuk_konum_farki_px"], v["en_buyuk_puan_farki"]
             ekle("C-a", f"C++ ile Python farkı ({kod})", "≤ 0,1 px; ≤ 0,001",
                  f"{s(a, 4)} px; {s(b, 5)}", a <= 0.1 and b <= 1e-3 and v["eslesmeyen"] == 0)  # fmt: skip
             p = v["sure"]["p95_ms"]
-            ekle("C-b", f"2448x2048 kare, 4 çekirdek, p95 ({kod})", "≤ 250 ms", f"{s(p, 0)} ms", p <= 250)
+            ekle(
+                "C-b",
+                f"2448x2048 kare, 4 çekirdek, p95 ({kod})",
+                "≤ 250 ms",
+                f"{s(p, 0)} ms",
+                p <= 250,
+            )
     return cikti
 
 

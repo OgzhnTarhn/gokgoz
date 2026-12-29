@@ -1,0 +1,226 @@
+{
+  "yon0_saat1_sahte0.0": {
+    "deneme": 100,
+    "cozulen": 95,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 9.0,
+    "medyan_mrad": 0.591,
+    "denemelerin_p90_mrad": 1.411,
+    "goruntu_p90_mrad_medyani": 0.9,
+    "bildirilen_mrad_medyani": 0.857,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 948,
+    "kapsama_merkez": [
+      0.989,
+      [
+        0.9427,
+        0.9997
+      ]
+    ],
+    "kapsama_kose": [
+      0.968,
+      [
+        0.9105,
+        0.9934
+      ]
+    ],
+    "guvenilir": 89,
+    "guvenilir_yanlis": 0
+  },
+  "yon0_saat3_sahte0.0": {
+    "deneme": 100,
+    "cozulen": 100,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 29.0,
+    "medyan_mrad": 0.342,
+    "denemelerin_p90_mrad": 0.641,
+    "goruntu_p90_mrad_medyani": 0.5,
+    "bildirilen_mrad_medyani": 0.43,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 3080,
+    "kapsama_merkez": [
+      0.93,
+      [
+        0.8611,
+        0.9714
+      ]
+    ],
+    "kapsama_kose": [
+      0.91,
+      [
+        0.836,
+        0.958
+      ]
+    ],
+    "guvenilir": 100,
+    "guvenilir_yanlis": 0
+  },
+  "yon180_saat1_sahte0.0": {
+    "deneme": 100,
+    "cozulen": 57,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 4.0,
+    "medyan_mrad": 1.105,
+    "denemelerin_p90_mrad": 2.507,
+    "goruntu_p90_mrad_medyani": 1.668,
+    "bildirilen_mrad_medyani": 1.832,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 215,
+    "kapsama_merkez": [
+      1.0,
+      [
+        0.9373,
+        1.0
+      ]
+    ],
+    "kapsama_kose": [
+      0.982,
+      [
+        0.9061,
+        0.9996
+      ]
+    ],
+    "guvenilir": 32,
+    "guvenilir_yanlis": 0
+  },
+  "yon180_saat3_sahte0.0": {
+    "deneme": 100,
+    "cozulen": 97,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 10.0,
+    "medyan_mrad": 0.675,
+    "denemelerin_p90_mrad": 1.803,
+    "goruntu_p90_mrad_medyani": 0.974,
+    "bildirilen_mrad_medyani": 0.711,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 877,
+    "kapsama_merkez": [
+      0.907,
+      [
+        0.8312,
+        0.9567
+      ]
+    ],
+    "kapsama_kose": [
+      0.897,
+      [
+        0.8186,
+        0.9494
+      ]
+    ],
+    "guvenilir": 90,
+    "guvenilir_yanlis": 0
+  },
+  "yon225_saat1_sahte0.0": {
+    "deneme": 100,
+    "cozulen": 62,
+    "sessiz_yanlis": 1,
+    "ucak_medyan": 3.0,
+    "medyan_mrad": 1.056,
+    "denemelerin_p90_mrad": 2.601,
+    "goruntu_p90_mrad_medyani": 1.566,
+    "bildirilen_mrad_medyani": 1.332,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 241,
+    "kapsama_merkez": [
+      0.984,
+      [
+        0.9134,
+        0.9996
+      ]
+    ],
+    "kapsama_kose": [
+      0.968,
+      [
+        0.8883,
+        0.9961
+      ]
+    ],
+    "guvenilir": 39,
+    "guvenilir_yanlis": 0
+  },
+  "yon225_saat3_sahte0.0": {
+    "deneme": 100,
+    "cozulen": 89,
+    "sessiz_yanlis": 1,
+    "ucak_medyan": 9.0,
+    "medyan_mrad": 0.678,
+    "denemelerin_p90_mrad": 1.333,
+    "goruntu_p90_mrad_medyani": 1.006,
+    "bildirilen_mrad_medyani": 0.805,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 768,
+    "kapsama_merkez": [
+      0.933,
+      [
+        0.859,
+        0.9749
+      ]
+    ],
+    "kapsama_kose": [
+      0.921,
+      [
+        0.8446,
+        0.9678
+      ]
+    ],
+    "guvenilir": 80,
+    "guvenilir_yanlis": 0
+  },
+  "yon270_saat1_sahte0.0": {
+    "deneme": 100,
+    "cozulen": 92,
+    "sessiz_yanlis": 3,
+    "ucak_medyan": 4.0,
+    "medyan_mrad": 0.924,
+    "denemelerin_p90_mrad": 2.849,
+    "goruntu_p90_mrad_medyani": 1.732,
+    "bildirilen_mrad_medyani": 1.214,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 424,
+    "kapsama_merkez": [
+      0.989,
+      [
+        0.9409,
+        0.9997
+      ]
+    ],
+    "kapsama_kose": [
+      0.989,
+      [
+        0.9409,
+        0.9997
+      ]
+    ],
+    "guvenilir": 71,
+    "guvenilir_yanlis": 0
+  },
+  "yon270_saat3_sahte0.0": {
+    "deneme": 100,
+    "cozulen": 100,
+    "sessiz_yanlis": 0,
+    "ucak_medyan": 14.0,
+    "medyan_mrad": 0.534,
+    "denemelerin_p90_mrad": 0.95,
+    "goruntu_p90_mrad_medyani": 0.777,
+    "bildirilen_mrad_medyani": 0.543,
+    "yanlis_eslesme": 0,
+    "toplam_eslesme": 1440,
+    "kapsama_merkez": [
+      0.92,
+      [
+        0.8484,
+        0.9648
+      ]
+    ],
+    "kapsama_kose": [
+      0.91,
+      [
+        0.836,
+        0.958
+      ]
+    ],
+    "guvenilir": 100,
+    "guvenilir_yanlis": 0
+  }
+}

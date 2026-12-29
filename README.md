@@ -30,6 +30,8 @@ halkasını önceden yazılmış ölçütlerle ölçmek ve sistemin kendi hatas�
 | K-b | Uçuşların %10'u sahte konumlu | medyan ≤ 1,5 mrad | 0,32 mrad | geçti |
 | K-c | Bildirilen %95 bölgenin gerçek kapsaması | %90-99 | merkez %96,7, köşe %94,2 | geçti |
 | K-d | 0,5° kaymayı fark etme; yanlış alarm | ≤ 5 uçak; ≤ 1 / 7 gün | 3 uçak; 0,36 (üst sınır 0,53) | geçti |
+| G-a | Güvenilir denen çözümde 5 mrad üstü hata | ≤ %1 | 601 çözümde 0 | geçti |
+| G-b | Eşiğin koruduğu 3 saatlik çözüm | kuzey ≥ %95; güney ≥ %80 | %100; en az %90 | geçti |
 | D-a | Dedektör, klasik yönteme göre (test seti) | ≥ 10 puan fark | %57,1 ve %0,2 | geçti |
 | H1 | 4 piksel sabit etiket kaymasının bedeli | < 5 puan | 0,6 puan | geçti |
 | H2 | 16 piksel sabit etiket kaymasının bedeli | > 20 puan | 57,1 puan | geçti |

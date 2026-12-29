@@ -25,6 +25,7 @@ from gokgoz.calibrate import (  # noqa: E402
     calibrate,
     direction_covariance,
     tangent_basis,
+    trustworthy,
 )
 from gokgoz.camera import focal_from_hfov, unproject  # noqa: E402
 from gokgoz.geo import Site  # noqa: E402
@@ -96,6 +97,7 @@ def tek_kalibrasyon(arg):
         "ucak": len(c.used),
         "yanlis": sum(o.truth[a] != b for a, b in c.used),
         "yakinsadi": bool(c.converged),
+        "guvenilir": trustworthy(c),
         "merkez_m2": m2[0],
         "kose_m2": m2[1],
         "bildirilen_mrad": float(np.sqrt(np.trace(k[0])) * 1e3),
@@ -174,7 +176,7 @@ def tek_saglik(arg):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("olcum", choices=["sure", "kapsama", "dogrula", "yon", "saglik"])
+    a.add_argument("olcum", choices=["sure", "kapsama", "dogrula", "yon", "guven", "saglik"])
     a.add_argument("--deneme", type=int, default=60)
     a.add_argument("--is", dest="is_", type=int, default=6)
     a.add_argument("--cikti", type=Path, default=Path("docs/sonuclar"))
@@ -210,15 +212,22 @@ def main():
                 "sure": [(0, s, k) for k in (0.0, 0.1) for s in (0.5, 1, 2, 3, 6)],
                 "kapsama": [(0, 3, 0.0)],
                 "dogrula": [(0, 3, 0.0, True)],
+                "guven": [(y, s, 0.0, True) for y in (0, 180, 225, 270) for s in (1, 3)],
                 "yon": [(y, 3, 0.0) for y in range(0, 360, 45)],
             }[a.olcum]
             is_ = [(i, *k) for k in kosul for i in range(n)]
             if a.olcum == "dogrula":
                 is_ = [(50_000 + i, *k[1:]) for i, *k in ((x[0], *x) for x in is_)]
+            if a.olcum == "guven":
+                is_ = [(60_000 + i, *k) for i, *k in is_]
             sonuc = list(h.map(tek_kalibrasyon, is_, chunksize=2))
             for j, k in enumerate(kosul):
                 ad = f"yon{k[0]}_saat{k[1]}_sahte{k[2]}"
                 cikti[ad] = ozetle(sonuc[j * n : (j + 1) * n])
+                if a.olcum == "guven":
+                    g = [s for s in sonuc[j * n : (j + 1) * n] if s.get("guvenilir")]
+                    cikti[ad]["guvenilir"] = len(g)
+                    cikti[ad]["guvenilir_yanlis"] = sum(s["medyan"] > 5.0 for s in g)
     a.cikti.mkdir(parents=True, exist_ok=True)
     yol = a.cikti / f"kalibrasyon_{a.olcum}.json"
     yol.write_text(json.dumps(cikti, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

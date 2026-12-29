@@ -14,6 +14,8 @@ from gokgoz.calibrate import (
     calibrate,
     direction_covariance,
     refine,
+    reported_sigma,
+    trustworthy,
 )
 from gokgoz.simulate import SimConfig, observe, pointing_error
 
@@ -117,3 +119,13 @@ def test_too_little_data(flights):
     assert not refine(pairs[:1], prior()).converged
     junk = [Track("x", np.arange(10.0), np.zeros((10, 2)))]
     assert bootstrap(junk, [], prior()) is None
+
+
+def test_trustworthy_needs_aircraft_and_small_sigma(flights):
+    _, pairs = scene(flights, NOISY)
+    cal = refine(pairs, prior(), site_h=SITE.h)
+    assert trustworthy(cal)
+    assert not trustworthy(None)
+    assert not trustworthy(replace(cal, converged=False))
+    assert not trustworthy(replace(cal, used=cal.used[:2]))
+    assert not trustworthy(replace(cal, cov=cal.cov * (3e-3 / reported_sigma(cal)) ** 2))
