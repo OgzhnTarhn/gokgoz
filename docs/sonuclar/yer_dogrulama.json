@@ -1,0 +1,278 @@
+{
+  "bolum": "dogrulama",
+  "fppi": 0.1,
+  "yaricap": [
+    8,
+    0.5
+  ],
+  "tophat_kernel": 51,
+  "gruplar": {
+    "ucak": {
+      "kare": 318,
+      "yontemler": {
+        "havadan": {
+          "recall": 0.434,
+          "tohum_id": [
+            0,
+            1,
+            2
+          ],
+          "tohumlar": [
+            0.4277,
+            0.4214,
+            0.4528
+          ],
+          "aralik": [
+            0.19,
+            0.7235
+          ],
+          "boyut": {
+            "0-16": {
+              "recall": NaN,
+              "hedef": 0
+            },
+            "16-32": {
+              "recall": 0.9894,
+              "hedef": 63
+            },
+            "32-64": {
+              "recall": 0.8225,
+              "hedef": 92
+            },
+            "64+": {
+              "recall": 0.0,
+              "hedef": 163
+            }
+          }
+        },
+        "ek": {
+          "recall": 0.5545,
+          "tohum_id": [
+            0,
+            1,
+            2
+          ],
+          "tohumlar": [
+            0.5912,
+            0.5755,
+            0.4969
+          ],
+          "aralik": [
+            0.3856,
+            0.9381
+          ],
+          "boyut": {
+            "0-16": {
+              "recall": NaN,
+              "hedef": 0
+            },
+            "16-32": {
+              "recall": 0.9947,
+              "hedef": 63
+            },
+            "32-64": {
+              "recall": 1.0,
+              "hedef": 92
+            },
+            "64+": {
+              "recall": 0.1329,
+              "hedef": 163
+            }
+          }
+        },
+        "tophat": {
+          "recall": 0.1541,
+          "tohum_id": [
+            0
+          ],
+          "tohumlar": [
+            0.1541
+          ],
+          "aralik": [
+            0.0825,
+            0.2736
+          ],
+          "boyut": {
+            "0-16": {
+              "recall": NaN,
+              "hedef": 0
+            },
+            "16-32": {
+              "recall": 0.0,
+              "hedef": 63
+            },
+            "32-64": {
+              "recall": 0.0,
+              "hedef": 92
+            },
+            "64+": {
+              "recall": 0.3006,
+              "hedef": 163
+            }
+          }
+        }
+      }
+    },
+    "drone": {
+      "kare": 543,
+      "yontemler": {
+        "havadan": {
+          "recall": 0.8852,
+          "tohum_id": [
+            0,
+            1,
+            2
+          ],
+          "tohumlar": [
+            0.7716,
+            0.9669,
+            0.9171
+          ],
+          "aralik": [
+            0.5,
+            0.9945
+          ],
+          "boyut": {
+            "0-16": {
+              "recall": NaN,
+              "hedef": 0
+            },
+            "16-32": {
+              "recall": 0.537,
+              "hedef": 18
+            },
+            "32-64": {
+              "recall": 0.8884,
+              "hedef": 484
+            },
+            "64+": {
+              "recall": 1.0,
+              "hedef": 41
+            }
+          }
+        },
+        "ek": {
+          "recall": 0.9988,
+          "tohum_id": [
+            0,
+            1,
+            2
+          ],
+          "tohumlar": [
+            1.0,
+            0.9982,
+            0.9982
+          ],
+          "aralik": [
+            1.0,
+            1.0
+          ],
+          "boyut": {
+            "0-16": {
+              "recall": NaN,
+              "hedef": 0
+            },
+            "16-32": {
+              "recall": 0.963,
+              "hedef": 18
+            },
+            "32-64": {
+              "recall": 1.0,
+              "hedef": 484
+            },
+            "64+": {
+              "recall": 1.0,
+              "hedef": 41
+            }
+          }
+        },
+        "tophat": {
+          "recall": 0.5396,
+          "tohum_id": [
+            0
+          ],
+          "tohumlar": [
+            0.5396
+          ],
+          "aralik": [
+            0.3272,
+            0.8105
+          ],
+          "boyut": {
+            "0-16": {
+              "recall": NaN,
+              "hedef": 0
+            },
+            "16-32": {
+              "recall": 0.0556,
+              "hedef": 18
+            },
+            "32-64": {
+              "recall": 0.5372,
+              "hedef": 484
+            },
+            "64+": {
+              "recall": 0.7805,
+              "hedef": 41
+            }
+          }
+        }
+      }
+    }
+  },
+  "farklar": {
+    "ucak": {
+      "havadan-tophat": {
+        "fark": 0.2799,
+        "tohum_farklari": [
+          0.2736,
+          0.2673,
+          0.2987
+        ],
+        "aralik": [
+          -0.0464,
+          0.6251
+        ]
+      },
+      "ek-havadan": {
+        "fark": 0.1205,
+        "tohum_farklari": [
+          0.1635,
+          0.1541,
+          0.044
+        ],
+        "aralik": [
+          0.019,
+          0.5702
+        ]
+      }
+    }
+  },
+  "kus": {
+    "havadan": {
+      "kutu": 256,
+      "yanit": 0.9609,
+      "tohumlar": [
+        0.9688,
+        0.9492,
+        0.9648
+      ]
+    },
+    "ek": {
+      "kutu": 256,
+      "yanit": 0.9635,
+      "tohumlar": [
+        0.9609,
+        0.9688,
+        0.9609
+      ]
+    },
+    "tophat": {
+      "kutu": 256,
+      "yanit": 0.0,
+      "tohumlar": [
+        0.0
+      ]
+    }
+  }
+}
