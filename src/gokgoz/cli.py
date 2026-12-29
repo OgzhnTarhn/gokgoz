@@ -161,37 +161,45 @@ def site_from_env(parser):
 
 
 def start_time(text):
-    """Saat dilimli ISO zamani -> unix saniyesi."""
+    """Saat dilimli ISO zamani."""
     t = datetime.fromisoformat(text)
     if t.tzinfo is None:
         raise argparse.ArgumentTypeError("saat dilimi gerekli, or. 2026-12-30T10:00:05+03:00")
-    return t.timestamp()
+    return t
+
+
+def read_mask(path, info, parser):
+    """Videoyla ayni boyda siyah beyaz maske; beyaz = True."""
+    import cv2
+
+    # imdecode: OpenCV Windows'ta Turkce harfli yolu dogrudan acamaz.
+    img = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_GRAYSCALE)
+    if img is None or img.shape != (info["height"], info["width"]):
+        parser.error(f"{path.name} okunamadi ya da boyutu videoyla ayni degil")
+    return img > 127
 
 
 def process_video(a, where, parser):
     """Video dosyalarindan guven kararina kadar butun hat."""
-    import cv2
-
-    from gokgoz import field, simulate
+    from gokgoz import field, session, simulate
     from gokgoz.geo import Site
     from gokgoz.videoread import sample_video, video_info
 
-    info, mask = video_info(a.video[0]), None
-    if a.maske:
-        # imdecode: OpenCV Windows'ta Turkce harfli yolu dogrudan acamaz.
-        img = cv2.imdecode(np.fromfile(a.maske, np.uint8), cv2.IMREAD_GRAYSCALE)
-        if img is None or img.shape != (info["height"], info["width"]):
-            parser.error("maske okunamadi ya da boyutu videoyla ayni degil")
-        mask = img > 127
-    det = field.detect_frames(
-        sample_video(a.video, a.adim), field.load_detector(a.agirlik), mask, a.puan
-    )
+    info = video_info(a.video[0])
+    mask = read_mask(a.maske, info, parser) if a.maske else None
+    frames, scene = sample_video(a.video, a.adim), None
+    if a.manzara:
+        scene = field.SceneWatch(read_mask(a.manzara, info, parser))
+        frames = scene.watch(frames)
+    det = field.detect_frames(frames, field.load_detector(a.agirlik), mask, a.puan)
+    flights, start = simulate.load_flights(a.ucus, Site(*where)), a.baslangic.timestamp()
     result = field.process(
-        det, a.baslangic, info["width"], info["height"],
-        *np.radians([a.yon, a.egim, a.hfov]), simulate.load_flights(a.ucus, Site(*where)), where[2],
+        det, start, info["width"], info["height"], *np.radians([a.yon, a.egim, a.hfov]),
+        flights, where[2], moved_at=scene.moved_at if scene else None,
     )  # fmt: skip
     a.cikti.mkdir(parents=True, exist_ok=True)
-    text = json.dumps(result.report(), indent=2, ensure_ascii=False)
+    note = scene.note() if scene else "denetlenmedi: --manzara verilmedi"
+    text = json.dumps(result.report() | {"sabitlik": note}, indent=2, ensure_ascii=False)
     (a.cikti / "rapor.json").write_text(text + "\n", encoding="utf-8")
     np.savez_compressed(
         a.cikti / "tespit.npz",
@@ -200,6 +208,16 @@ def process_video(a, where, parser):
         det=np.concatenate([d for _, d in det]) if det else np.zeros((0, 3)),
     )
     print(text)
+    screen = a.cikti / "oturum.json"
+    if not result.trusted:
+        screen.unlink(missing_ok=True)  # eski kosunun ekrani yeni sonucmus gibi durmasin
+        return
+    data = session.build_session(
+        det, start, a.baslangic.strftime("%H:%M:%S"), info["width"], info["height"],
+        result.calibration, flights, a.adim, result.used_until, scene.shift_px if scene else 0.0,
+    )  # fmt: skip
+    screen.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
+    print(f"Ekranda gormek icin arayuzde 'Oturum dosyası aç' ile secin: {screen}")
 
 
 def main(argv=None):
@@ -224,6 +242,7 @@ def main(argv=None):
     i.add_argument("--adim", type=float, default=1.0, help="kare araligi, saniye")
     i.add_argument("--puan", type=float, default=0.3, help="en dusuk tespit puani")
     i.add_argument("--maske", type=Path, help="beyaz = kullanilacak gokyuzu")
+    i.add_argument("--manzara", type=Path, help="beyaz = duragan ufuk/cati; oynamayi denetler")
     i.add_argument("--agirlik", type=Path, default=Path("runs/etiket/temiz_w8_s0/model.pt"))
     i.add_argument("--cikti", type=Path, default=Path("data/saha/sonuc"))
     a = p.parse_args(argv)

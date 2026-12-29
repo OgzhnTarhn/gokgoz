@@ -2,12 +2,14 @@
 
 import json
 
+import cv2
 import numpy as np
 
 from gokgoz.adsb import Trajectory
 from gokgoz.camera import in_image, project
-from gokgoz.field import detect_frames, process
+from gokgoz.field import SceneWatch, detect_frames, process
 from gokgoz.geo import apparent_direction
+from gokgoz.session import build_session, sky_grid
 from gokgoz.simulate import pointing_error
 
 P = np.array([0.05, 0.5, 0.01, 3014.0, 1920.0, 1080.0, -0.02, 0.0])
@@ -63,3 +65,57 @@ def test_detect_frames_uses_score_and_mask():
     det = np.array([[10, 10, 0.9], [10, 80, 0.9], [20, 20, 0.1]])
     out = detect_frames([(0.0, np.zeros((100, 100), np.uint8))], lambda g: det, mask)
     assert out[0][1].tolist() == [[10, 10, 0.9]]
+
+
+def calibrated(moved_at=None):
+    flights, det = scene()
+    hfov = 2 * np.arctan(1920 / 3014)
+    r = process(det, T0, 3840, 2160, P[0] + 0.05, P[1] - 0.02, hfov, flights, 900.0, moved_at)
+    return flights, det, r
+
+
+def test_session_for_the_screen():
+    flights, det, r = calibrated()
+    s = build_session(det, T0, "10:00:05", 3840, 2160, r.calibration, flights, 1.0)
+    json.dumps(s, allow_nan=False)
+    assert s["benzetim"] is False and len(s["kare"]) == len(det)
+    names = {row[9] for k in s["kare"] for row in k["iz"] if row[8] == "known"}
+    assert len(names) >= 3 and names <= {f"F{i}" for i in range(8)}
+    assert {k["saglik"][0] for k in s["kare"]} == {"no_data"}
+
+
+def test_session_makes_no_claim_after_the_camera_moved():
+    flights, det, r = calibrated(moved_at=1860.0)
+    assert r.used_until == 1800.0 and r.trusted
+    s = build_session(det, T0, "10:00:05", 3840, 2160, r.calibration, flights, 1.0, 1800.0, 5.0)
+    late = [k for k in s["kare"] if k["t"] >= 1800]
+    assert all(k["saglik"][0] == "shifted" for k in late)
+    assert "unknown" not in {row[8] for k in late for row in k["iz"]}
+    assert sum(e["tur"] == "saglik" for e in s["olay"]) == 1
+
+
+def test_grid_across_north():
+    grid = sky_grid(P, 3840, 2160)
+    az = {g["derece"] for g in grid if g["tur"] == "az"}
+    assert {0, 10, 350} <= az and max(az) < 360
+
+
+def test_scene_watch_finds_a_moved_camera():
+    r = np.random.default_rng(3)
+    texture = cv2.GaussianBlur(r.normal(0, 1, (480, 640)).astype(np.float32), (0, 0), 3)
+    base = np.clip(120 + 60 * texture / texture.std() / 2, 0, 255).astype(np.uint8)
+    moved = cv2.warpAffine(base, np.float32([[1, 0, 5], [0, 1, 0]]), (640, 480), borderMode=1)
+    mask = np.ones((480, 640), bool)
+
+    def frames(shift_from):
+        return ((float(t), moved if t >= shift_from else base) for t in range(0, 300, 5))
+
+    still = SceneWatch(mask)
+    assert len(list(still.watch(frames(1e9)))) == 60
+    assert still.moved_at is None and still.note() == "kamera oynamadı"
+    bumped = SceneWatch(mask)
+    list(bumped.watch(frames(150)))
+    assert 150 < bumped.moved_at <= 210 and abs(bumped.shift_px - 5) < 0.5
+    dull = SceneWatch(np.zeros((480, 640), bool))
+    list(dull.watch(frames(150)))
+    assert dull.moved_at is None and "denetlenemedi" in dull.note()

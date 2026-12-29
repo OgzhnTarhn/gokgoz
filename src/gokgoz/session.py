@@ -1,0 +1,112 @@
+"""Saha kaydindan operator ekraninin oynattigi oturum dosyasini uretir."""
+
+import numpy as np
+
+from gokgoz.calibrate import MAX_GAP, direction_covariance, reported_sigma
+from gokgoz.camera import in_image, project, unproject
+from gokgoz.geo import azel_to_unit, enu_to_azel
+from gokgoz.identify import Identifier
+from gokgoz.tracker import Tracker, TrackerConfig
+
+LATENCY_S = 0.1  # ADS-B konumunun ortalama gecikmesi (NuisanceSigma.latency_mean)
+SHOWN = ("known", "unknown", "ambiguous", "unverified")
+
+
+def _round(a, n):
+    return [round(float(v), n) for v in np.ravel(a)]
+
+
+def sky_grid(p, width, height):
+    """Kestirilen kamerayla goruntuye dusen azimut ve yukseklik cizgileri."""
+    w, h = width, height
+    corners = np.array([[0, 0], [w, 0], [0, h], [w, h], [w / 2, 0], [w / 2, h]], float)
+    az, el, _ = enu_to_azel(unproject(p, corners))
+    mid = float(p[0])
+    az = np.degrees(mid + np.mod(az - mid + np.pi, 2 * np.pi) - np.pi)
+    lo, hi = np.floor(az.min() / 10) * 10, np.ceil(az.max() / 10) * 10
+    lines = [("az", v, np.full(75, v), np.arange(75.0)) for v in np.arange(lo, hi + 1, 10)]
+    span = np.arange(az.min() - 5, az.max() + 5, 1.0)
+    lines += [("el", v, span, np.full(len(span), v)) for v in np.arange(10.0, 70, 10)]
+    out = []
+    for kind, value, a, e in lines:
+        px, ok = project(p, azel_to_unit(np.radians(a), np.radians(e)))
+        ok &= in_image(px, width, height)
+        if ok.sum() > 2:
+            degree = int(value) % 360 if kind == "az" else int(value)
+            out.append({"tur": kind, "derece": degree, "px": [_round(c, 0) for c in px[ok]]})
+    return out
+
+
+def _aircraft(flights, when):
+    out = []
+    for tr in flights:
+        if tr.t[0] <= when <= tr.t[-1]:
+            enu, _, sigma, ok = tr.at(np.array([when]), MAX_GAP)
+            if ok[0]:
+                s = float(sigma[0]) if np.isfinite(sigma[0]) else 60.0
+                out.append({"icao": tr.icao, "enu": enu[0], "sigma_m": max(s, 45.0)})
+    return out
+
+
+def build_session(detections, start_unix, clock, width, height, cal, flights, step,
+                  moved_at=None, shift_px=0.0):  # fmt: skip
+    """Guvenilir kalibrasyonla izleri yeniden oynatir; ui/lib/oturum.ts bicimini dondurur.
+
+    clock: ilk karenin yerel saati, "SS:DD:ss". step: ornekleme araligi, saniye.
+    moved_at sonrasinda kimlik iddiasi yapilmaz.
+    Kalibrasyon ayni kaydin ucuslarindan geldigi icin saglik "ok" yazilmaz: bu, kendi
+    kendini dogrulamak olurdu.
+    """
+    tracker = Tracker(cal.p, TrackerConfig(max_coast_s=max(3.0, 4 * step)))
+    identifier = Identifier(sigma_latency=0.35)
+    cov = max(float(np.trace(direction_covariance(cal, cal.p[4:6])[0]) / 2), 1e-7)
+    shift_deg = round(float(np.degrees(shift_px / cal.p[3])), 3)
+    frames, events, last = [], [], {}
+    adsb_time, had_adsb, was_moved = None, True, False
+
+    def event(t, kind, **more):
+        events.append({"t": round(float(t), 2), "tur": kind, **more})
+
+    for t, det in detections:
+        moved = moved_at is not None and t >= moved_at
+        if moved and not was_moved:
+            event(t, "saglik", durum="shifted", kayma_derece=shift_deg, ucak=0)
+        was_moved = moved
+        tracks = tracker.step(t, np.asarray(det, dtype=float).reshape(-1, 3)[:, :2])
+        near = _aircraft(flights, start_unix + t + cal.tau + LATENCY_S)
+        if near:
+            adsb_time = t
+        if bool(near) != had_adsb:
+            event(t, "adsb", durum="geldi" if near else "koptu")
+            had_adsb = bool(near)
+        ids = identifier.update(t, tracks, near, adsb_time, dir_cov=cov, calibrated=not moved)
+        distance = {a["icao"]: float(np.linalg.norm(a["enu"])) for a in near}
+        rows = []
+        for trk in tracks:
+            who = ids[trk.id]
+            if who.status in SHOWN and who.status != last.get(trk.id):
+                if "unknown" in (who.status, last.get(trk.id)):
+                    event(t, "kimlik", iz=trk.id, durum=who.status)
+                last[trk.id] = who.status
+            px, ok = project(cal.p, azel_to_unit(trk.x[0], trk.x[1])[None])
+            if not ok[0]:
+                continue
+            rows.append([
+                trk.id, *_round(px[0], 1), *_round(np.degrees(trk.x[:2]), 2),
+                *_round(np.degrees(trk.x[2:]), 4),
+                round(float(np.sqrt(np.trace(trk.P[:2, :2])) * cal.p[3]), 1), who.status,
+                (who.icao or "").split("_")[0] or None,
+                round(distance[who.icao] / 1000, 1) if who.icao in distance else None,
+            ])  # fmt: skip
+        health = ["shifted", shift_deg, 0] if moved else ["no_data", 0.0, 0]
+        frames.append({"t": round(float(t), 2), "iz": rows, "adsb": bool(near), "saglik": health})
+    length = detections[-1][0] if detections else 0.0
+    return {
+        "benzetim": False, "genislik": width, "yukseklik": height,
+        "sure": round(float(length), 2), "adim": step, "baslangic": clock,
+        "kare": frames, "olay": events, "izgara": sky_grid(cal.p, width, height),
+        "kalibrasyon": {
+            "ucak": len(cal.used), "sure_saat": round(length / 3600, 2),
+            "belirsizlik_derece": round(float(np.degrees(reported_sigma(cal))), 4),
+        },
+    }  # fmt: skip

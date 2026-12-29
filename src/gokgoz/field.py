@@ -7,8 +7,10 @@ import numpy as np
 from gokgoz.calibrate import Calibration, Prior, Track, calibrate, reported_sigma, trustworthy
 from gokgoz.camera import focal_from_hfov
 from gokgoz.pixtrack import build_tracks
+from gokgoz.scene import SceneMonitor, SceneReference
 
 MIN_AIRCRAFT, MAX_SIGMA = 3, 2e-3  # ADR 5
+MOVE_MARGIN_S = 60.0  # oynama en gec bu kadar sonra fark edilir; oncesi guvenli sayilir
 
 
 def load_detector(weights, width=8, device=None):
@@ -47,11 +49,57 @@ def detect_frames(frames, detector, mask=None, min_score=0.3):
     return out
 
 
+class SceneWatch:
+    """Cekim boyunca duragan manzaraya bakar; kamera oynadiysa zamanini tutar.
+
+    Ilk goruntulerden yalniz kenar bilgisi saklanir, goruntu saklanmaz.
+    """
+
+    def __init__(self, scenery, step_s=10.0, images=5, limit_px=2.0):
+        self.scenery, self.step_s, self.images, self.limit_px = scenery, step_s, images, limit_px
+        self.moved_at: float | None = None
+        self.shift_px = 0.0
+        self.usable = False
+        self._first: list[np.ndarray] = []
+        self._monitor: SceneMonitor | None = None
+        self._next = -np.inf
+
+    def watch(self, frames):
+        """Kareleri oldugu gibi gecirir, arada bir manzarayi olcer."""
+        for t, gray in frames:
+            if t >= self._next and self.moved_at is None:
+                self._next = t + self.step_s
+                self._look(t, gray)
+            yield t, gray
+
+    def _look(self, t, gray):
+        if self._monitor is None:
+            self._first.append(gray)
+            if len(self._first) == self.images:
+                ref = SceneReference(self._first, self.scenery)
+                self._first = []
+                self.usable = len(ref.blocks) >= 3
+                self._monitor = SceneMonitor(ref, limit_px=self.limit_px)
+        elif self.usable:
+            state = self._monitor.update(gray)
+            if state.status == "shifted":
+                self.moved_at, self.shift_px = t, state.shift_px
+
+    def note(self) -> str:
+        """Rapora yazilacak durum."""
+        if self.moved_at is not None:
+            return f"kamera {self.moved_at:.0f}. saniyede {self.shift_px:.1f} piksel kaymış bulundu"
+        if not self.usable:
+            return "denetlenemedi: manzara yeterince belirgin değil ya da kayıt çok kısa"
+        return "kamera oynamadı"
+
+
 @dataclass
 class FieldResult:
     tracks: list[Track]
     calibration: Calibration | None
     trusted: bool
+    used_until: float | None = None  # kamera oynadiysa kullanilan son saniye
 
     def reason(self) -> str:
         c = self.calibration
@@ -76,6 +124,8 @@ class FieldResult:
             "iz_sayisi": len(self.tracks),
             "eslesen_ucak": 0,
         }
+        if self.used_until is not None:
+            out["kullanilan_sure_s"] = round(self.used_until, 1)
         c = self.calibration
         if c is None:
             return out
@@ -97,8 +147,16 @@ class FieldResult:
         }
 
 
-def process(detections, start_unix, width, height, yaw, pitch, hfov, flights, site_h):
-    """Tespitlerden (saniye, kayit basindan) kalibrasyona. Acilar radyan, yon kuzeyden saat yonu."""
+def process(detections, start_unix, width, height, yaw, pitch, hfov, flights, site_h,
+            moved_at=None):  # fmt: skip
+    """Tespitlerden (saniye, kayit basindan) kalibrasyona. Acilar radyan, yon kuzeyden saat yonu.
+
+    moved_at verilirse yalniz kamera oynamadan onceki bolum kullanilir.
+    """
+    until = None
+    if moved_at is not None:
+        until = max(0.0, moved_at - MOVE_MARGIN_S)
+        detections = [(t, d) for t, d in detections if t < until]
     tracks = [
         replace(t, t=np.asarray(t.t) + start_unix) for t in build_tracks(detections, width, height)
     ]
@@ -109,4 +167,4 @@ def process(detections, start_unix, width, height, yaw, pitch, hfov, flights, si
         prior = Prior.rough(yaw, pitch, focal_from_hfov(width, hfov), width, height)
         if near:
             cal = calibrate(tracks, near, prior, site_h=site_h)
-    return FieldResult(tracks, cal, trustworthy(cal, MIN_AIRCRAFT, MAX_SIGMA))
+    return FieldResult(tracks, cal, trustworthy(cal, MIN_AIRCRAFT, MAX_SIGMA), until)
