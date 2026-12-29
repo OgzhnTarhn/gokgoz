@@ -21,6 +21,7 @@ from gokgoz.calibrate import (
     associate,
     calibrate,
     direction_covariance,
+    trustworthy,
 )
 from gokgoz.camera import focal_from_hfov, in_image, project, unproject
 from gokgoz.geo import apparent_direction, azel_to_unit, enu_to_azel
@@ -57,6 +58,8 @@ def main():
     t0 = gece + SAAT * 3600
     o = observe(f, p, tau, t0 - 3 * 3600, t0, YER, SimConfig(), r)
     cal = calibrate(o.tracks, o.reported, on, site_h=YER.h)
+    if not trustworthy(cal):
+        raise SystemExit("kalibrasyon guvenilir degil, daha uzun kayit gerekli")
     hata = float(np.median(pointing_error(cal.p, p, G, Y)) * 1e3)
     print("kalibrasyon", len(cal.used), "ucak, gercek hata", round(hata, 3), "mrad")
 
