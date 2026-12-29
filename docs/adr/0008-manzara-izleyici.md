@@ -20,3 +20,8 @@ yapay. Kameranın gerçekten oynadığı anlar da yanlış alarm sayılır.
 - **M-b:** 5 piksellik kayma, kamera başına denemelerin en az %95'inde ilk 5 geçerli karede bulunur.
 - **M-c:** yanlış alarm, kamera başına 30 günde ≤ 1.
 - Geçersiz sayılan kare oranı (gece, sis) ölçüt değil, ama raporlanır.
+
+## Not (ayar kameralarından sonra, test kameralarına bakılmadan önce)
+Ayardaki bir kamera gerçekten oynadı (şubatta 2, martta 6 piksel, kalıcı) ve aynı kayma defalarca alarm sayıldı. Gerçek
+kullanımda alarmdan sonra yeniden kalibre edilir. Bu yüzden alarmdan sonra o anki konum yeni sıfır sayılır; bulma denemesi de
+o anki konuma göre başlar, önceden birikmiş kayma bulmayı kolaylaştıramaz. Gerçek oynamalar yine yanlış alarm sayılır.
