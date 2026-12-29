@@ -97,3 +97,15 @@ def test_monitor_ok_then_shifted():
     mon.reset()
     st = mon.update(shift_image(base, 0.0, 0.0, seed=30))
     assert st.status == "unknown"
+
+
+def test_rebase_reports_a_lasting_shift_once():
+    class Fixed:
+        def measure(self, dx):
+            return SceneShift(dx, 0.0, 0.1, 9, True)
+
+    mon = SceneMonitor(Fixed(), limit_px=2.0, need=3, window=5)
+    assert [mon.update(5.0).status for _ in range(3)][-1] == "shifted"
+    mon.rebase()
+    assert "shifted" not in [mon.update(5.2).status for _ in range(5)]
+    assert "shifted" in [mon.update(0.0).status for _ in range(5)]

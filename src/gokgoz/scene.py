@@ -125,16 +125,24 @@ class SceneMonitor:
         self.need = int(need)
         self.window = int(window)
         self._shifts: list[tuple[float, float]] = []
+        self._zero = (0.0, 0.0)
 
     def reset(self) -> None:
         """Biriken kaymalari temizler."""
         self._shifts.clear()
 
+    def rebase(self) -> None:
+        """Su anki konumu yeni sifir sayar; alarmdan ve yeniden kalibrasyondan sonra cagrilir."""
+        if self._shifts:
+            dx, dy = np.median(np.asarray(self._shifts), axis=0)
+            self._zero = (self._zero[0] + float(dx), self._zero[1] + float(dy))
+        self.reset()
+
     def update(self, gray: np.ndarray) -> "SceneState":
         """Yeni kareyi olcer ve durumu gunceller."""
         shift = self.reference.measure(gray)
         if shift.valid:
-            self._shifts.append((shift.dx, shift.dy))
+            self._shifts.append((shift.dx - self._zero[0], shift.dy - self._zero[1]))
             if len(self._shifts) > self.window:
                 self._shifts = self._shifts[-self.window :]
         if len(self._shifts) < self.need:
