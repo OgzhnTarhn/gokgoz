@@ -14,8 +14,9 @@ Güncelleme: 2026-12-29. Yeni sohbet buradan başlasın. Kapsam `docs/KAPSAM.md`
 | 7 Arayüz | bitti, axe ihlali yok | `DESIGN_RATIONALE_gokgoz.md` |
 | 8 Paketleme | bitti | `compose.yaml`, `docs/VIDEO_SENARYOSU.md` |
 
-2 saatlik kayıtta kamera yapay görüntü kaynağıydı, ADS-B gerçek canlı veriydi. Aralık o koşuda 62 saniyeydi; kalibrasyon için
-seyrek olduğu görülünce 15 saniyeye indirildi. Yeni aralıkla 2 saatlik koşu yapılmadı.
+2 saatlik kayıtta kamera yapay görüntü kaynağıydı, ADS-B gerçek canlı veriydi (449 yanıt, aralık medyan 16 sn, en çok 22,6 sn).
+O koşuda yavaş ADS-B yanıtları kareleri bekletti (en uzun boşluk 8 sn). İstek ayrı iş parçacığına alındı ve testle korundu;
+düzeltilmiş hâliyle canlı deneme 5 dakikadır, 2 saatlik koşu tekrarlanmadı.
 
 ## Eksikler, önem sırasıyla
 
