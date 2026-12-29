@@ -1,6 +1,6 @@
 # Durum
 
-Güncelleme: 2026-12-29. Yeni sohbet buradan başlasın. Kapsam `docs/KAPSAM.md`, ölçütler `docs/adr/`, sayılar README tablosu.
+Güncelleme: 2026-12-30. Yeni sohbet buradan başlasın. Kapsam `docs/KAPSAM.md`, ölçütler `docs/adr/`, sayılar README tablosu.
 
 | Faz | Durum | Kanıt |
 |---|---|---|
@@ -18,12 +18,26 @@ Güncelleme: 2026-12-29. Yeni sohbet buradan başlasın. Kapsam `docs/KAPSAM.md`
 O koşuda yavaş ADS-B yanıtları kareleri bekletti (en uzun boşluk 8 sn). İstek ayrı iş parçacığına alındı ve testle korundu;
 düzeltilmiş hâliyle canlı deneme 5 dakikadır, 2 saatlik koşu tekrarlanmadı.
 
+## İkinci tur: kod hazır, test ölçümleri yapılmadı
+
+Ölçümler bilgisayarı yorduğu için yarıda durduruldu. Üç test setinde de sonuç görülmedi, yani hepsi hâlâ kullanılabilir.
+Komutlar **tek tek** çalıştırılmalı.
+
+| İş | Şimdiye kadar | Kalan komut |
+|---|---|---|
+| Saha videosu işleyicisi (`gokgoz isle`, ADR 7) | Birim testleri geçti; dört deneme videosu `data/saha_sentetik/` altında (22 GB) hazır | `uv run python tools/saha_video.py olc` |
+| Manzaradan kayma (ADR 8) | Ayar kameralarında (4) hata medyanı 0,14 px, bulma en az %98,75; alarm en çok 30 günde 1,25, sınır 1. En oynak kamerada görüntü adım adım kayıyor, büyük olasılıkla kamera gerçekten oynamış | `uv run python tools/manzara_olcum.py test` |
+| Dedektör yer kamerasında (ADR 9) | Doğrulama setinde uçak ve helikopter: havadan eğitilen %43, ek eğitimli %55, top-hat %15 | `uv run python tools/yer_deney.py olc --bolum test` |
+
+Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğuşma izi bırakan yüksek uçaklar ve model kuşların
+%96'sına da tepki veriyor. Manzara testinde en az bir kamera yeterli gündüz karesi olmadığı için kurulamıyor; başarısız sayılacak.
+
 ## Eksikler, önem sırasıyla
 
 1. **Saha kaydı.** Gerçek kamerayla hiçbir şey ölçülmedi. Adımlar: `docs/SAHA_KAYDI.md`.
-2. **Yerden çekilmiş görüntü.** TartanAviation sunucusu 2026-12-29'da hâlâ yanıt vermiyordu. Açılınca dedektör orada ölçülmeli.
+2. **İkinci turun üç test ölçümü** (yukarıda). TartanAviation sunucusu 2026-12-29'da hâlâ yanıt vermiyordu.
 3. **Uzun gerçek dizi.** Tespit ve takip birlikte yalnız 5 saniyelik dizilerde ölçüldü.
-4. **0,1° altı kayma.** Daha uzun pencere ya da ikinci bir referans (yıldız, ufuk) gerekir.
+4. **0,1° altı kayma.** İkinci referans olarak manzara izleyicisi yazıldı, testi kaldı.
 5. Kullanıcı testi ve ekran okuyucu denemesi yok.
 6. Depo lisansı seçilmedi.
 
