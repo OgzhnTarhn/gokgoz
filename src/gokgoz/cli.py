@@ -1,4 +1,4 @@
-"""Komut satiri: oturum kaydi, ozet ve birebir oynatma denetimi."""
+"""Komut satiri: oturum kaydi, ozet, birebir oynatma denetimi ve saha videosu isleme."""
 
 import argparse
 import hashlib
@@ -8,6 +8,7 @@ import time
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, wait
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -150,6 +151,57 @@ def poll_interval(duration_s, daily=500, reserve=50, shortest=15.0):
     return max(shortest, duration_s / (daily - reserve))
 
 
+def site_from_env(parser):
+    """Konum yalniz ortam degiskeninden okunur; hicbir ciktiya yazilmaz."""
+    try:
+        lat, lon = float(os.environ["GOKGOZ_LAT"]), float(os.environ["GOKGOZ_LON"])
+    except KeyError as exc:
+        parser.error(f"{exc.args[0]} ortam degiskeni gerekli")
+    return lat, lon, float(os.environ.get("GOKGOZ_ALT", 900.0))
+
+
+def start_time(text):
+    """Saat dilimli ISO zamani -> unix saniyesi."""
+    t = datetime.fromisoformat(text)
+    if t.tzinfo is None:
+        raise argparse.ArgumentTypeError("saat dilimi gerekli, or. 2026-12-30T10:00:05+03:00")
+    return t.timestamp()
+
+
+def process_video(a, where, parser):
+    """Video dosyalarindan guven kararina kadar butun hat."""
+    import cv2
+
+    from gokgoz import field, simulate
+    from gokgoz.geo import Site
+    from gokgoz.videoread import sample_video, video_info
+
+    info, mask = video_info(a.video[0]), None
+    if a.maske:
+        # imdecode: OpenCV Windows'ta Turkce harfli yolu dogrudan acamaz.
+        img = cv2.imdecode(np.fromfile(a.maske, np.uint8), cv2.IMREAD_GRAYSCALE)
+        if img is None or img.shape != (info["height"], info["width"]):
+            parser.error("maske okunamadi ya da boyutu videoyla ayni degil")
+        mask = img > 127
+    det = field.detect_frames(
+        sample_video(a.video, a.adim), field.load_detector(a.agirlik), mask, a.puan
+    )
+    result = field.process(
+        det, a.baslangic, info["width"], info["height"],
+        *np.radians([a.yon, a.egim, a.hfov]), simulate.load_flights(a.ucus, Site(*where)), where[2],
+    )  # fmt: skip
+    a.cikti.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(result.report(), indent=2, ensure_ascii=False)
+    (a.cikti / "rapor.json").write_text(text + "\n", encoding="utf-8")
+    np.savez_compressed(
+        a.cikti / "tespit.npz",
+        t=np.array([t for t, _ in det]),
+        sayi=np.array([len(d) for _, d in det]),
+        det=np.concatenate([d for _, d in det]) if det else np.zeros((0, 3)),
+    )
+    print(text)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="gokgoz", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -162,16 +214,28 @@ def main(argv=None):
     k.add_argument("--kareleri-yaz", action="store_true")
     o = sub.add_parser("ozet", help="kaydi oynat, say ve ozetini cikar")
     o.add_argument("dizin", type=Path)
+    i = sub.add_parser("isle", help="saha videosu: tespit, iz, kalibrasyon, guven karari")
+    i.add_argument("video", type=Path, nargs="+", help="arka arkaya cekilmis dosyalar, sirayla")
+    i.add_argument("--baslangic", type=start_time, required=True, help="ISO zaman, dilimiyle")
+    i.add_argument("--yon", type=float, required=True, help="pusula yonu, derece (+-10 yeter)")
+    i.add_argument("--egim", type=float, required=True, help="ufkun ustune bakis, derece")
+    i.add_argument("--hfov", type=float, default=65.0, help="yatay gorus acisi, derece")
+    i.add_argument("--ucus", type=Path, required=True, help="tools/trafik_indir.py ciktisi")
+    i.add_argument("--adim", type=float, default=1.0, help="kare araligi, saniye")
+    i.add_argument("--puan", type=float, default=0.3, help="en dusuk tespit puani")
+    i.add_argument("--maske", type=Path, help="beyaz = kullanilacak gokyuzu")
+    i.add_argument("--agirlik", type=Path, default=Path("runs/etiket/temiz_w8_s0/model.pt"))
+    i.add_argument("--cikti", type=Path, default=Path("data/saha/sonuc"))
     a = p.parse_args(argv)
     if a.cmd == "ozet":
         print(json.dumps(summary(a.dizin), indent=2))
         return
+    if a.cmd == "isle":
+        process_video(a, site_from_env(p), p)
+        return
     poller = None
     if a.adsb:
-        try:
-            lat, lon = float(os.environ["GOKGOZ_LAT"]), float(os.environ["GOKGOZ_LON"])
-        except KeyError as exc:
-            p.error(f"{exc.args[0]} ortam degiskeni gerekli")
+        lat, lon, _ = site_from_env(p)
         poller = AdsbPoller(adsb_fetcher(lat, lon), min_interval=poll_interval(a.sure))
     record(make_source(a.kaynak, a.fps), poller, a.cikti, a.sure, a.kareleri_yaz)
     print(json.dumps(summary(a.cikti), indent=2))
