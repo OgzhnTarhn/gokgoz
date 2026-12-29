@@ -17,7 +17,16 @@ Bu adım yapılmadan hiçbir belgede "sahada çalışıyor" yazılmaz.
 
 ## Kaydı çözmek
 Videoyu ve notu `data/saha/` altına koy (git dışıdır), konumu `.env` dosyasına **sen** yaz.
-Uçuş verisi ertesi gün adsb.lol günlük arşivinden `tools/trafik_indir.py` ile alınır.
+Uçuş verisi ertesi gün adsb.lol günlük arşivinden `tools/trafik_indir.py` ile alınır. `GOKGOZ_LAT` ve `GOKGOZ_LON` ortam
+değişkenleri tanımlıyken:
+
+```powershell
+uv run gokgoz isle data/saha/video.mp4 --baslangic 2026-12-30T10:00:05+03:00 --yon 10 --egim 28 --ucus data/adsb/2026-12-30.parquet
+```
+
+`--baslangic` ilk karenin saatidir (time.is görüntüsünden). Telefon kaydı böldüyse dosyalar sırayla yazılır. Rapor
+"kalibrasyon güvenilir" demiyorsa sonuç kullanılmaz. Raporda konum yazmaz; ama yön, saat ve uçak kimliği birlikte konumu ele
+verebilir, bu yüzden `data/saha/` dışına çıkarma. Bu komut gerçek telefon videosuyla henüz denenmedi.
 
 ## Kabul
 Açık havada 3 saatte en az 5 uçak hem görünmeli hem eşleşmeli. Trafik ölçümü bu sayının rahat aşılacağını gösteriyor;
