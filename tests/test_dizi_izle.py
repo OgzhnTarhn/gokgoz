@@ -49,3 +49,12 @@ def test_tek_karelik_sahte_tespit_cikmaz():
     donusumler = [_donusum(0.0, 0.0)] * 10
     izler = izle(tespitler, zamanlar, donusumler, 0.5, 1.0, 2e-8)
     assert all(len(k) == 0 for k in izler)
+
+
+def test_puan_baslangicta_seyrelmez_kacan_kare_dusurur():
+    tespitler = [np.array([[1000.0, 800.0, 0.8]])] * 12 + [np.empty((0, 3))] * 5
+    n = len(tespitler)
+    izler = izle(tespitler, np.arange(n) * DT, [_donusum(0.0, 0.0)] * n, 0.5, 1.0, 2e-8)
+    dolu = [k for k in izler if len(k)]
+    assert dolu[0][0, 3] == 0.8
+    assert np.isclose(izler[-1][0, 3], 0.4)

@@ -22,13 +22,14 @@ from dizi_kimlik import kimlik  # noqa: E402
 from gokgoz.evaluate import (  # noqa: E402
     ImageResult,
     bootstrap_ci,
+    match,
     paired_diff_ci,
     recall_at_fppi,
 )
 
 AOT, SONUC = Path("data/aot"), Path("docs/sonuclar")
 MODEL = Path("runs/etiket/temiz_w8_s0/model.pt")
-IZGARA = list(itertools.product((0.05, 0.1, 0.2, 0.3), (1, 2, 4), (1e-9, 1e-8, 1e-7, 1e-6)))
+IZGARA = list(itertools.product((0.05, 0.1, 0.3), (2, 4, 8), (1e-6, 1e-5, 1e-4)))
 YARICAP, FPPI = 8, 0.1
 
 
@@ -67,7 +68,7 @@ def tespit(cikti):
             donusum += h.map(lambda c: np.eye(2, 3) if c is None else hizala(*c), cift)
             for i, r in enumerate(resim, bas):
                 x = torch.from_numpy(r).to(aygit)[None, None].float() / 255
-                d = decode(m(x), k=50)[0].cpu().numpy()
+                d = np.asarray(decode(m(x), k=50)[0])
                 tum.append(np.column_stack([np.full(len(d), i), d]))
     cikti.parent.mkdir(parents=True, exist_ok=True)
     ad = kare.img_name.to_numpy(str)
@@ -112,6 +113,12 @@ def sonuclar(veri, izler=None):
     return cikti
 
 
+def isinmis(sonuc, esik, uzunluk=50, bas=15):
+    """Dizinin ilk `bas` karesi disinda kalan hedeflerde recall."""
+    puan = [match(r, YARICAP)[1] for i, r in enumerate(sonuc) if i % uzunluk >= bas]
+    return round(float(np.mean(np.concatenate(puan) >= esik)), 4)
+
+
 def takip(veri, ayar):
     return [izle(d["tespit"], d["t"], d["donusum"], *ayar) for d in veri]
 
@@ -143,7 +150,7 @@ def olc(bolum, kaynak):
         ayar = json.loads(secim_yolu.read_text(encoding="utf-8"))["secim"]
     izler = takip(veri, ayar)
     tek, tak = sonuclar(veri), sonuclar(veri, izler)
-    r_tek, _ = recall_at_fppi(tek, YARICAP, FPPI)
+    r_tek, esik_tek = recall_at_fppi(tek, YARICAP, FPPI)
     r_tak, esik = recall_at_fppi(tak, YARICAP, FPPI)
     fark, alt, ust = paired_diff_ci(tak, tek, YARICAP, FPPI)
     say = [kimlik(d["hedef"], iz, esik) for d, iz in zip(veri, izler, strict=True)]
@@ -159,6 +166,7 @@ def olc(bolum, kaynak):
         "takip_aralik": yuvarla(bootstrap_ci(tak, YARICAP, FPPI)),
         "fark": round(fark, 4),
         "fark_aralik": yuvarla((alt, ust)),
+        "isinmis_dedektor_takip": [isinmis(tek, esik_tek), isinmis(tak, esik)],
         "kimlik": {k: sum(x[k] for x in say) for k in say[0]},
         "medyan_hareket_px": hareket(veri),
     }

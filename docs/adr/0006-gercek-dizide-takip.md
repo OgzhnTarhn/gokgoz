@@ -21,3 +21,15 @@ daha önce yalnız ikişer kare kullanılmıştı ve model onlara göre seçilme
 - **S-b:** en az 20 karede görünen hedeflerden izlenebilenlerin (karelerinin yarısında bulunan) en az **%80'i** tek kimlikle izlenir.
 
 Tutmazsa öyle yazılır.
+
+Not (sonuç görülmeden, 2026-12-29): 11 test ve 2 doğrulama uçuşunda aynı anı iki ayrı AOT parçası kaydetmiş. Bunlar ayrı dizi
+olarak işlenir, istatistikte tek uçuş sayılır. Toplam 51 test ve 18 doğrulama dizisi.
+
+## Yöntem değişikliği (2026-12-29, test dizilerine bakılmadan)
+İlk doğrulama koşusunda takip tek kareden kötü çıktı: %48,0 ve %50,5. İki sebep bulundu, ikisi de yalnız doğrulamada:
+- İz puanı hep 10'a bölündüğü için yeni iz haksız düşük puan alıyordu (ilk 5 karede recall %0, 15. kareden sonra %59).
+  Artık puan, iz onaylandığından beri geçen kare sayısına bölünür (en çok 10).
+- Seçilen ayar ızgaranın köşesindeydi; gürültü ayarı 1e-4'e, sigma 8 piksele kadar genişletildi.
+
+Ölçütler **değişmedi** ve başlangıç kareleri hesaptan çıkarılmadı. Ek bilgi olarak, ölçüt sayılmadan, 15. kareden sonraki
+recall da raporlanır; sürekli çalışan bir kamerada başlangıç payı küçüktür.

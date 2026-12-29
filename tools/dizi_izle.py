@@ -58,7 +58,7 @@ def izle(tespitler, zamanlar, donusumler, esik, sigma_px, q_acc):
             px = _uygula(birikim, z[None, :])[0]
             if not (0.0 <= px[0] <= GENISLIK and 0.0 <= px[1] <= YUKSEKLIK):
                 continue
-            satirlar.append([trk.id, px[0], px[1], sum(gecmis[trk.id]) / PENCERE])
+            satirlar.append([trk.id, px[0], px[1], sum(gecmis[trk.id]) / len(gecmis[trk.id])])
 
         gecerli = {trk.id for trk in izler}
         for kimlik in list(gecmis):
