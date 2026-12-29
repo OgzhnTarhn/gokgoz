@@ -14,3 +14,8 @@ uca doğru bağlandığını gösterir.
 ## Ölçüt
 - **F-a:** 4 denemenin en az 3'ü güvenilir çözüm verir ve güvenilir olanların hepsinde medyan yön hatası ≤ 2,5 mrad.
 - **F-b:** güvenilir çözümlerde yanlış uçuş eşleşmesi 0.
+
+## Not (test denemeleri üretilmeden önce)
+OpenCV'nin varsayılan `mp4v` sıkıştırması ayar kaydında kareyi yaklaşık 28 KB'a indirip uçak lekelerini sildi. Telefon 4K videosu
+kare başına 100 KB'ın çok üstündedir. Bu yüzden deneme videoları kare başına JPEG (kalite 80) ile, 20 dakikalık dosyalar halinde
+yazılıyor. Gerçek telefon sıkıştırmasının etkisi ölçülmemiş kalıyor.
