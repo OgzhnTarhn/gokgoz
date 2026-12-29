@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+Radius = float | tuple[float, float]
+
 
 @dataclass
 class ImageResult:
@@ -16,7 +18,7 @@ class ImageResult:
     ignore: np.ndarray
 
 
-def match(result: ImageResult, radius_px: float) -> tuple[np.ndarray, np.ndarray]:
+def match(result: ImageResult, radius_px: Radius) -> tuple[np.ndarray, np.ndarray]:
     """Tespitleri hedeflerle acgozlu eslestirir; is_tp (1/0/-1) ve hedef skorlarini dondurur."""
     det = np.asarray(result.detections, dtype=np.float64).reshape(-1, 3)
     tgt = np.asarray(result.targets, dtype=np.float64).reshape(-1, 2)
@@ -28,7 +30,12 @@ def match(result: ImageResult, radius_px: float) -> tuple[np.ndarray, np.ndarray
     if n == 0:
         return is_tp, target_score
 
-    r2 = float(radius_px) ** 2
+    if isinstance(radius_px, tuple):
+        min_px, fraction = radius_px
+        sizes = np.asarray(result.target_size, dtype=np.float64).reshape(-1)
+        r2 = np.maximum(float(min_px), float(fraction) * sizes) ** 2
+    else:
+        r2 = float(radius_px) ** 2
     if k:
         d2 = (det[:, None, 0] - tgt[None, :, 0]) ** 2 + (det[:, None, 1] - tgt[None, :, 1]) ** 2
     else:
@@ -71,7 +78,7 @@ class _Prepared:
 
 def _prepare(
     results: list[ImageResult],
-    radius_px: float,
+    radius_px: Radius,
     size_range: tuple[float, float] | None,
 ) -> _Prepared:
     """Tum goruntuler icin eslestirmeleri bir kez hesaplar ve duz dizilere yazar."""
@@ -153,7 +160,7 @@ def _recall_threshold(
 
 def recall_at_fppi(
     results: list[ImageResult],
-    radius_px: float,
+    radius_px: Radius,
     fppi: float = 0.1,
     size_range: tuple[float, float] | None = None,
 ) -> tuple[float, float]:
@@ -178,7 +185,7 @@ def _flight_sampler(results: list[ImageResult]):
 
 def bootstrap_ci(
     results: list[ImageResult],
-    radius_px: float,
+    radius_px: Radius,
     fppi: float = 0.1,
     size_range: tuple[float, float] | None = None,
     n: int = 1000,
@@ -204,7 +211,7 @@ def bootstrap_ci(
 def paired_diff_ci(
     a: list[ImageResult],
     b: list[ImageResult],
-    radius_px: float,
+    radius_px: Radius,
     fppi: float = 0.1,
     n: int = 1000,
     seed: int = 0,

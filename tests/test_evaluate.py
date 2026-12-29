@@ -36,6 +36,16 @@ def test_match_hand_example():
     assert target_score[2] == -np.inf
 
 
+def test_match_radius_tuple_uses_target_size():
+    r = _result(
+        detections=[(15, 0, 0.9), (15, 100, 0.8)],
+        targets=[(0, 0), (0, 100)],
+        sizes=[40.0, 10.0],
+    )
+    is_tp, _ = match(r, (8, 0.5))
+    assert is_tp.tolist() == [1, 0]
+
+
 def test_recall_at_fppi_hand_example():
     r = _result(
         detections=[(10.5, 10.5, 0.95), (80, 80, 0.9), (50, 50, 0.8)],
