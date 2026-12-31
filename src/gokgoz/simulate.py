@@ -167,8 +167,9 @@ def observe(flights, p_true, tau_true, t0, t1, site: Site, cfg: SimConfig, rng) 
 
 
 def observe_frames(
-    flights, p_true, tau_true, t0, t1, site: Site, cfg: SimConfig, rates: DetectorRates, rng
-) -> Observed:
+    flights, p_true, tau_true, t0, t1, site: Site, cfg: SimConfig, rates: DetectorRates, rng,
+    link=build_tracks,
+) -> Observed:  # fmt: skip
     """observe gibi, ama iz yerine kare kare tespit uretir ve saha izleyicisinden gecirir.
 
     Bir izin gercegi, orneklerinin cogunu veren ucustur; cogunluk yoksa None.
@@ -202,7 +203,7 @@ def observe_frames(
     for i, n in enumerate(rng.poisson(rates.false_per_frame, len(frames))):
         for x, y in rng.uniform([0, 0], [cfg.width, cfg.height], (n, 2)):
             frames[i].append((float(x), float(y), 1.0))
-    found = build_tracks(
+    found = link(
         ((t, np.array(d).reshape(-1, 3)) for t, d in zip(clock, frames, strict=True)),
         cfg.width, cfg.height,
     )  # fmt: skip

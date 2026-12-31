@@ -156,3 +156,15 @@ def test_held_out_check_needs_enough_aircraft():
     few = Calibration(c.p, c.tau, c.cov, c.used[:3], [], converged=True)
     prior = Prior.rough(*c.p[:2], c.p[3], 3840, 2160)
     assert held_out_check(r.tracks, flights, few, prior, 900.0) is None
+
+
+def test_weak_linker_also_calibrates():
+    flights, det = scene(n_flights=16, seconds=4800)
+    r = np.random.default_rng(9)
+    # Tespitlerin ucte ikisi atilir: ardisik izleyicinin zorlandigi seyreklik.
+    det = [(t, d[r.random(len(d)) < 0.35]) for t, d in det]
+    hfov = 2 * np.arctan(1920 / 3014)
+    got = process(det, T0, 3840, 2160, P[0] + 0.05, P[1] - 0.02, hfov, flights, 900.0,
+                  linker="seyrek")  # fmt: skip
+    assert got.trusted, got.report()
+    assert np.median(pointing_error(got.calibration.p, P, 3840, 2160)) < 2.5e-3

@@ -195,11 +195,12 @@ def process_video(a, where, parser):
     flights, start = simulate.load_flights(a.ucus, Site(*where)), a.baslangic.timestamp()
     result = field.process(
         det, start, info["width"], info["height"], *np.radians([a.yon, a.egim, a.hfov]),
-        flights, where[2], moved_at=scene.moved_at if scene else None,
+        flights, where[2], moved_at=scene.moved_at if scene else None, linker=a.izleyici,
     )  # fmt: skip
     a.cikti.mkdir(parents=True, exist_ok=True)
     note = scene.note() if scene else "denetlenmedi: --manzara verilmedi"
-    text = json.dumps(result.report() | {"sabitlik": note}, indent=2, ensure_ascii=False)
+    report = result.report() | {"sabitlik": note, "izleyici": a.izleyici}
+    text = json.dumps(report, indent=2, ensure_ascii=False)
     (a.cikti / "rapor.json").write_text(text + "\n", encoding="utf-8")
     np.savez_compressed(
         a.cikti / "tespit.npz",
@@ -243,6 +244,8 @@ def main(argv=None):
     i.add_argument("--puan", type=float, default=0.3, help="en dusuk tespit puani")
     i.add_argument("--maske", type=Path, help="beyaz = kullanilacak gokyuzu")
     i.add_argument("--manzara", type=Path, help="beyaz = duragan ufuk/cati; oynamayi denetler")
+    i.add_argument("--izleyici", choices=["ardisik", "seyrek"], default="ardisik",
+                   help="seyrek: kucuk ucaklar icin, denemelik (ADR 12)")  # fmt: skip
     i.add_argument("--agirlik", type=Path, default=Path("runs/etiket/temiz_w8_s0/model.pt"))
     i.add_argument("--cikti", type=Path, default=Path("data/saha/sonuc"))
     a = p.parse_args(argv)

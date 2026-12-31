@@ -28,6 +28,7 @@ from gokgoz.calibrate import (  # noqa: E402
     trustworthy,
 )
 from gokgoz.camera import focal_from_hfov, unproject  # noqa: E402
+from gokgoz.field import LINKERS  # noqa: E402
 from gokgoz.geo import Site  # noqa: E402
 from gokgoz.health import HealthMonitor, flight_offset  # noqa: E402
 from gokgoz.simulate import (  # noqa: E402
@@ -98,7 +99,7 @@ def dedektor_oranlari(kume, model="temiz_w8"):
     return DetectorRates((8.0, 16.0), oran, d["fppi"] * G * Y / AOT_ALAN, kume)
 
 
-def tek_kalibrasyon(arg, oranlar=None):
+def tek_kalibrasyon(arg, oranlar=None, izleyici="ardisik"):
     tohum, yon, saat, sahte, *ayri = arg
     r = np.random.default_rng([tohum, int(yon), int(saat * 10), int(sahte * 100)])
     f, gece = ucuslar(AYRI_GUN if ayri else GUNLER[tohum % 2])
@@ -108,7 +109,7 @@ def tek_kalibrasyon(arg, oranlar=None):
         o = observe(f, p, tau, t0, t0 + saat * 3600, YER, SimConfig(spoof_frac=sahte), r)
     else:
         cfg = SimConfig(spoof_frac=sahte, dt=1.0)
-        o = observe_frames(f, p, tau, t0, t0 + saat * 3600, YER, cfg, oranlar, r)
+        o = observe_frames(f, p, tau, t0, t0 + saat * 3600, YER, cfg, oranlar, r, LINKERS[izleyici])
     c = calibrate(o.tracks, o.reported, on, site_h=YER.h)
     s = {"yon": yon, "saat": saat, "sahte": sahte, "iz": len(o.tracks), "bulundu": c is not None}
     if oranlar is not None:
@@ -135,8 +136,8 @@ def tek_kalibrasyon(arg, oranlar=None):
 
 
 def tek_zincir(arg):
-    *kosul, kume = arg
-    return tek_kalibrasyon(tuple(kosul), dedektor_oranlari(kume))
+    *kosul, kume, izleyici = arg
+    return tek_kalibrasyon(tuple(kosul), dedektor_oranlari(kume), izleyici)
 
 
 def zincir_ozeti(sonuc):
@@ -242,13 +243,14 @@ def main():
     a.add_argument("--deneme", type=int, default=60)
     a.add_argument("--is", dest="is_", type=int, default=6)
     a.add_argument("--cikti", type=Path, default=Path("docs/sonuclar"))
+    a.add_argument("--izleyici", choices=list(LINKERS), default="ardisik", help="zincir icin")
     a = a.parse_args()
     t0, n = time.time(), a.deneme
     cikti = {}
     with ProcessPoolExecutor(a.is_) as h:
         if a.olcum == "zincir":
             kosul = [(*k, kume) for k in ZINCIR[a.bolum] for kume in (0.0, 30.0)]
-            is_ = [(70_000 + i, *k) for k in kosul for i in range(n)]
+            is_ = [(70_000 + i, *k, a.izleyici) for k in kosul for i in range(n)]
             sonuc = list(h.map(tek_zincir, is_))
             for j, (yon, saat, sahte, kume) in enumerate(kosul):
                 ad = f"yon{yon}_saat{saat}_sahte{sahte}_kume{kume:.0f}"
@@ -298,7 +300,9 @@ def main():
                     cikti[ad]["guvenilir"] = len(g)
                     cikti[ad]["guvenilir_yanlis"] = sum(s["medyan"] > 5.0 for s in g)
     a.cikti.mkdir(parents=True, exist_ok=True)
-    ad = f"zincir_{a.bolum}" if a.olcum == "zincir" else a.olcum
+    ad = a.olcum
+    if ad == "zincir":
+        ad += f"_{a.bolum}" + ("_seyrek" if a.izleyici == "seyrek" else "")
     yol = a.cikti / f"kalibrasyon_{ad}.json"
     yol.write_text(json.dumps(cikti, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(cikti, indent=1, ensure_ascii=False), f"\n{time.time() - t0:.0f} sn")

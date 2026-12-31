@@ -18,8 +18,10 @@ from gokgoz.camera import focal_from_hfov
 from gokgoz.health import flight_offset
 from gokgoz.pixtrack import build_tracks
 from gokgoz.scene import SceneMonitor, SceneReference
+from gokgoz.weaklink import link_weak
 
 MIN_AIRCRAFT, MAX_SIGMA = 3, 2e-3  # ADR 5
+LINKERS = {"ardisik": build_tracks, "seyrek": link_weak}  # ADR 12
 INSIDE_95 = 5.99  # iki serbestlikli ki-kare %95 siniri
 MOVE_MARGIN_S = 60.0  # oynama en gec bu kadar sonra fark edilir; oncesi guvenli sayilir
 
@@ -205,18 +207,18 @@ class FieldResult:
 
 
 def process(detections, start_unix, width, height, yaw, pitch, hfov, flights, site_h,
-            moved_at=None):  # fmt: skip
+            moved_at=None, linker="ardisik"):  # fmt: skip
     """Tespitlerden (saniye, kayit basindan) kalibrasyona. Acilar radyan, yon kuzeyden saat yonu.
 
     moved_at verilirse yalniz kamera oynamadan onceki bolum kullanilir.
+    linker: LINKERS adlarindan biri; "seyrek" kucuk ucaklar icindir ve henuz olculmedi.
     """
     until = None
     if moved_at is not None:
         until = max(0.0, moved_at - MOVE_MARGIN_S)
         detections = [(t, d) for t, d in detections if t < until]
-    tracks = [
-        replace(t, t=np.asarray(t.t) + start_unix) for t in build_tracks(detections, width, height)
-    ]
+    found = LINKERS[linker](detections, width, height)
+    tracks = [replace(t, t=np.asarray(t.t) + start_unix) for t in found]
     cal = check = None
     if len(tracks) >= 2:
         lo, hi = min(t.t[0] for t in tracks) - 120, max(t.t[-1] for t in tracks) + 120
