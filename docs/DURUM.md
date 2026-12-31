@@ -43,7 +43,7 @@ Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğ
 | Kalibrasyonu dedektörün ölçülmüş başarısına bağlama (ADR 10) | kod ve ölçüt hazır, **ölçülmedi** | `uv run python tools/kalibrasyon_olcum.py zincir --is 2`; sonra `--bolum yon`, gerekirse `--bolum sure` |
 | Saha hatasını ayrılan uçakla ölçme (ADR 11) | kod ve ölçüt hazır, `isle` raporunda | V-a, saha videosu testinin raporlarından okunur |
 | Seyrek gelen uçuş verisi | `gokgoz.traffic`: konum hızıyla ileri taşınır, belirsizliği yaşıyla büyür; 45 sn'den yaşlısı kullanılmaz. Yalnız birim testi var | Canlı komut yazılınca bağlanacak; manevra payı gerçek trafikte ölçülmedi |
-| Küçük uçakları takipte kurtarma | başlamadı | Önce yukarıdaki saha videosu testi bugünkü izleyiciyle koşulmalı |
+| Küçük uçakları takipte kurtarma (ADR 12) | `gokgoz.weaklink` hazır, **kapalı ve ölçülmedi**; `isle --izleyici seyrek` ile denenir | Saha videosu testinden ve ADR 10 ölçümünden sonra: `uv run python tools/kalibrasyon_olcum.py zincir --is 2 --izleyici seyrek` |
 
 README'deki 0,32 mrad, geçişlerin %80'inin iz bıraktığı varsayımına dayanır ve ADR 10 ölçülünce yenilenecek.
 

@@ -28,6 +28,9 @@ uv run gokgoz isle data/saha/video.mp4 --baslangic 2026-12-30T10:00:05+03:00 --y
 "kalibrasyon güvenilir" demiyorsa sonuç kullanılmaz. Raporda konum yazmaz; ama yön, saat ve uçak kimliği birlikte konumu ele
 verebilir, bu yüzden `data/saha/` dışına çıkarma. Bu komut gerçek telefon videosuyla henüz denenmedi.
 
+Uçaklar videoda görünüyor ama izler az çıkıyorsa aynı komutu `--izleyici seyrek` ile de dene. Bu seçenek seyrek görülen küçük
+uçaklar içindir, henüz ölçülmedi ([ADR 12](adr/0012-seyrek-izleyici.md)).
+
 En az 4 uçak eşleşirse raporda `ayrilan_ucak` da çıkar: her uçak sırayla dışarıda bırakılır ve yönü kalanlarla tahmin edilir.
 `hata_medyan_mrad`, `beklenen_medyan_mrad` ile aynı büyüklükteyse sistem hatasını doğru biliyor demektir
 ([ADR 11](adr/0011-ayrilan-ucakla-hata.md)).
