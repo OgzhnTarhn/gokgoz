@@ -7,7 +7,15 @@ from conftest import P_TRUE, SITE
 
 from gokgoz.camera import project
 from gokgoz.geo import apparent_direction
-from gokgoz.simulate import SimConfig, load_flights, observe, pointing_error, wingspan
+from gokgoz.simulate import (
+    DetectorRates,
+    SimConfig,
+    load_flights,
+    observe,
+    observe_frames,
+    pointing_error,
+    wingspan,
+)
 
 CLEAN = SimConfig(
     sigma_px=0.0, centroid_frac=0.0, latency=(0.0, 0.0), adsb_sigma_m=0.0, adsb_white_m=0.0,
@@ -79,3 +87,51 @@ def test_load_flights_cleans(tmp_path):
     assert set(got) == {"aaa_0", "bbb_0"}
     assert len(got["aaa_0"].t) == n - 1 and len(got["bbb_0"].t) == n - 3
     assert got["aaa_0"].wingspan_m == wingspan("A321") == 35.8
+
+
+def run_frames(flights, recall, false_per_frame=0.0, cluster_s=0.0, seed=0, tau=0.0):
+    rates = DetectorRates((8.0, 16.0), recall, false_per_frame, cluster_s)
+    cfg = replace(CLEAN, dt=1.0)
+    r = np.random.default_rng(seed)
+    return observe_frames(flights, P_TRUE, tau, 900, 1800, SITE, cfg, rates, r)
+
+
+def test_recall_by_size():
+    r = DetectorRates((8.0, 16.0), (0.1, 0.5, 0.9), 0.0)
+    got = r.probability([4, 7.9, 8, 15.9, 16, 80])
+    np.testing.assert_allclose(got, [0.1, 0.1, 0.5, 0.5, 0.9, 0.9])
+
+
+def test_perfect_detector_gives_true_tracks(flights):
+    obs = run_frames(flights, (1.0, 1.0, 1.0), tau=1.5)
+    assert len(set(obs.truth.values()) - {None}) >= 10
+    by = {f.icao: f for f in flights}
+    for trk in obs.tracks:
+        if obs.truth[trk.id] is None:
+            continue
+        pos = by[obs.truth[trk.id]].at(trk.t + 1.5)[0]
+        px, _ = project(P_TRUE, apparent_direction(pos, SITE.h))
+        assert np.median(np.linalg.norm(trk.px - px, axis=1)) < 1e-3
+
+
+def test_blind_detector_sees_passes_but_makes_no_track(flights):
+    obs = run_frames(flights, (0.0, 0.0, 0.0))
+    assert len(obs.passes) >= 10 and not obs.tracks
+
+
+def test_weak_detector_loses_aircraft(flights):
+    full = run_frames(flights, (1.0, 1.0, 1.0))
+    weak = run_frames(flights, (0.1, 0.1, 0.1))
+    assert len(weak.tracks) < len(full.tracks) / 2
+
+
+def test_clustered_detection_keeps_whole_stretches(flights):
+    """Ayni ortalama oranla kumeli tespit, bagimsiz tespitten cok iz birakir."""
+    alone = sum(len(run_frames(flights, (0.15,) * 3, seed=i).tracks) for i in range(5))
+    grouped = sum(len(run_frames(flights, (0.15,) * 3, 0.0, 30.0, i).tracks) for i in range(5))
+    assert grouped > alone
+
+
+def test_false_detections_have_no_truth(flights):
+    obs = run_frames(flights, (0.0, 0.0, 0.0), false_per_frame=3.0)
+    assert all(v is None for v in obs.truth.values())
