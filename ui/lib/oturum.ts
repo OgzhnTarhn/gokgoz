@@ -27,6 +27,8 @@ export interface Olay {
 export interface Oturum {
   /** false: gercek kamera kaydi; yoksa ya da true ise benzetim. */
   benzetim?: boolean;
+  /** Yalniz canli izlemede: zamanlar ilk tutulan kareye goredir, o karenin yeri taban saniyesidir. */
+  canli?: { oturum: number; taban: number; son_kare: number; gecikme: number };
   genislik: number;
   yukseklik: number;
   sure: number;
@@ -122,12 +124,16 @@ export function sonrakiBilinmeyen(o: Oturum, t: number, incelenen: ReadonlySet<n
   return aday.find((e) => e.t > t + 0.5) ?? aday[0] ?? null;
 }
 
+/** Canli akis donmus mu? Donmus ekran, bos gokyuzu gibi gorunmemeli. */
+export const kesildi = (o: Oturum, simdi: number) => !!o.canli && simdi - o.canli.son_kare > Math.max(10, 5 * o.adim);
+
 export function dogrula(v: unknown): Oturum {
   const o = v as Oturum;
   const olcu = o && [o.genislik, o.yukseklik, o.sure, o.adim].every((x) => Number.isFinite(x) && x > 0);
   const liste = o && [o.kare, o.olay, o.izgara].every(Array.isArray) && o.kare.length > 0;
   const kareler = liste && o.kare.every((k) => Number.isFinite(k?.t) && Array.isArray(k.iz) && Array.isArray(k.saglik));
-  if (!olcu || !kareler || !o.kalibrasyon || !/^\d{2}:\d{2}(:\d{2})?$/.test(o.baslangic)) {
+  const canli = !o?.canli || [o.canli.oturum, o.canli.taban, o.canli.son_kare, o.canli.gecikme].every(Number.isFinite);
+  if (!olcu || !kareler || !canli || !o.kalibrasyon || !/^\d{2}:\d{2}(:\d{2})?$/.test(o.baslangic)) {
     throw new Error("Oturum dosyası eksik ya da bozuk.");
   }
   return o;

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { neden, saglikMetni } from "./metin.ts";
-import { araliklar, dogrula, kareAni, kareNo, kuyruk, saat, sonrakiBilinmeyen, yaylar, yonAdi, type HamIz, type Kimlik, type Oturum } from "./oturum.ts";
+import { araliklar, dogrula, kesildi, kareAni, kareNo, kuyruk, saat, sonrakiBilinmeyen, yaylar, yonAdi, type HamIz, type Kimlik, type Oturum } from "./oturum.ts";
 
 const iz = (id: number, x: number, durum: Kimlik): HamIz => [id, x, 0, 0, 20 + x, 0, 0, 1, durum, null, null];
 const o: Oturum = {
@@ -87,4 +87,14 @@ test("esit aralikli olmayan karelerde dogru kare ve saat", () => {
 test("gercek kayit kendi ucuslariyla dogrulanmis sayilmaz", () => {
   assert.match(saglikMetni(o.kare[0], false).aciklama, /kendi uçuşlarıyla/);
   assert.match(saglikMetni({ ...o.kare[0], saglik: ["shifted", 0.09, 0] }, false).aciklama, /manzara.*0,09/);
+});
+
+test("donan canli akis fark edilir", () => {
+  const kare = [{ t: 0, iz: [], adsb: true, saglik: ["ok", 0, 3] }];
+  const v = { genislik: 10, yukseklik: 10, sure: 1, adim: 1, baslangic: "10:00:00", kare, olay: [], izgara: [], kalibrasyon: { ucak: 3, sure_saat: 1, belirsizlik_derece: 0.1 } };
+  const o = dogrula({ ...v, canli: { oturum: 1, taban: 0, son_kare: 1000, gecikme: 0.3 } });
+  assert.equal(kesildi(o, 1005), false);
+  assert.equal(kesildi(o, 1011), true);
+  assert.equal(kesildi(dogrula(v), 9e9), false);
+  assert.throws(() => dogrula({ ...v, canli: {} }));
 });

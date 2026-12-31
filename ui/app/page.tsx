@@ -5,7 +5,7 @@ import { Gok } from "../components/Gok";
 import { Serit } from "../components/Serit";
 import { Simge } from "../components/Simge";
 import { DURUM, neden, olayMetni, s0, s1, s2, saglikMetni, yer } from "../lib/metin";
-import { dogrula, kareAni, kareNo, saat, sonrakiBilinmeyen, type Oturum } from "../lib/oturum";
+import { dogrula, kareAni, kareNo, kesildi, saat, sonrakiBilinmeyen, type Oturum } from "../lib/oturum";
 
 const HIZLAR = [1, 10, 60];
 
@@ -20,13 +20,37 @@ export default function Sayfa() {
       .catch((e: Error) => setHata(e.message));
   }, []);
   useEffect(yukle, [yukle]);
+  const [simdi, setSimdi] = useState(0);
+  const canli = !!o?.canli;
+  useEffect(() => {
+    if (!canli) return;
+    let bitti = false;
+    let bekleyen: ReturnType<typeof setTimeout>;
+    const yenile = async () => {
+      try {
+        const r = await fetch("oturum.json", { cache: "no-store", signal: AbortSignal.timeout(5000) });
+        const v = dogrula(await r.json());
+        if (!bitti && v.canli) setO(v);
+      } catch {
+        // Kesinti, son karenin yasindan anlasilip ekranda yazilir.
+      }
+      if (bitti) return;
+      setSimdi(Date.now() / 1000);
+      bekleyen = setTimeout(yenile, 2000);
+    };
+    bekleyen = setTimeout(yenile, 2000);
+    return () => {
+      bitti = true;
+      clearTimeout(bekleyen);
+    };
+  }, [canli]);
   const dosyaAc = useCallback((dosya: File) => {
     setHata(null);
     dosya.text()
       .then((m) => setO(dogrula(JSON.parse(m))))
       .catch(() => setHata(`${dosya.name} açılamadı.`));
   }, []);
-  if (o) return <Ekran key={`${o.baslangic}-${o.sure}-${o.kare.length}`} o={o} hata={hata} dosyaAc={dosyaAc} />;
+  if (o) return <Ekran key={o.canli ? `canli-${o.canli.oturum}` : `${o.baslangic}-${o.sure}-${o.kare.length}`} o={o} kesik={kesildi(o, simdi)} hata={hata} dosyaAc={dosyaAc} />;
   return (
     <main className="tam" id="icerik">
       <h1>Gökgöz</h1>
@@ -42,8 +66,15 @@ export default function Sayfa() {
   );
 }
 
-function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: (d: File) => void }) {
-  const [t, setT] = useState(() => o.kare.find((k) => k.iz.length > 0)?.t ?? 0);
+function Ekran({ o, kesik, hata, dosyaAc }: { o: Oturum; kesik: boolean; hata: string | null; dosyaAc: (d: File) => void }) {
+  // Canlida eski kareler dustukce t=0 kayar; secilen an, oturum basina gore saklanir.
+  const taban = o.canli?.taban ?? 0;
+  const [an, setAn] = useState(() => taban + (o.kare.find((k) => k.iz.length > 0)?.t ?? 0));
+  const [izle, setIzle] = useState(!!o.canli);
+  const t = izle ? o.sure : Math.min(o.sure, Math.max(0, an - taban));
+  const setT = useCallback((v: number | ((onceki: number) => number)) => {
+    setAn((e) => taban + (typeof v === "function" ? v(Math.max(0, e - taban)) : v));
+  }, [taban]);
   const [oynuyor, setOynuyor] = useState(false);
   const [hiz, setHiz] = useState(10);
   const [secili, setSecili] = useState<number | null>(null);
@@ -57,7 +88,7 @@ function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: 
   const i = kareNo(o, t);
   const kare = o.kare[i];
   const iz = kare.iz.find((z) => z[0] === secili) ?? null;
-  const saglik = saglikMetni(kare, o.benzetim !== false);
+  const saglik = saglikMetni(kare, o.benzetim !== false || !!o.canli);
   const siradaki = useMemo(() => sonrakiBilinmeyen(o, t, incelenen), [o, t, incelenen]);
 
   useEffect(() => {
@@ -70,21 +101,35 @@ function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: 
       setT((v) => Math.min(o.sure, v + gecen));
     }, 100);
     return () => clearInterval(zamanlayici);
-  }, [oynuyor, hiz, o.sure]);
+  }, [oynuyor, hiz, o.sure, setT]);
   useEffect(() => {
-    if (t >= o.sure) setOynuyor(false);
-  }, [t, o.sure]);
+    if (!oynuyor || t < o.sure) return;
+    setOynuyor(false);
+    if (o.canli) setIzle(true);
+  }, [oynuyor, t, o.sure, o.canli]);
 
   const oynat = useCallback(() => {
-    if (!oynuyor && t >= o.sure) setT(0);
+    if (izle) {
+      setT(o.sure);
+      setIzle(false);
+      return;
+    }
+    if (!oynuyor && t >= o.sure) {
+      if (o.canli) {
+        setIzle(true);
+        return;
+      }
+      setT(0);
+    }
     setOynuyor(!oynuyor);
-  }, [oynuyor, t, o.sure]);
+  }, [izle, oynuyor, t, o.sure, o.canli, setT]);
   const git = useCallback((an: number, id?: number) => {
     setOynuyor(false);
+    setIzle(false);
     // Olay iki kare arasina dusebilir; iz gorunur olsun diye sonraki kareye yuvarlanir.
     setT(Math.min(o.sure, kareAni(o, an)));
     if (id !== undefined) setSecili(id);
-  }, [o]);
+  }, [o, setT]);
   const bilinmeyeneGit = useCallback(() => {
     if (!siradaki) return;
     git(siradaki.t, siradaki.iz);
@@ -127,7 +172,9 @@ function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: 
       <a className="atla" href="#icerik">İçeriğe atla</a>
       <header className="ust">
         <h1>Gökgöz</h1>
-        {o.benzetim === false ? (
+        {o.canli ? (
+          <p>Canlı kamera, görüntü {s1(o.canli.gecikme)} saniye geriden geliyor. Uçuş verisi adsb.lol (ODbL). Yön ve saat birlikte kameranın yerini ele verebilir; ekran görüntüsü paylaşmayın.</p>
+        ) : o.benzetim === false ? (
           <p>Gerçek kamera kaydı. Uçuş verisi adsb.lol (ODbL). Yön ve saat birlikte kameranın yerini ele verebilir; ekran görüntüsü paylaşmayın.</p>
         ) : (
           <p>Benzetim oturumu. Uçak yolları gerçek (adsb.lol, ODbL), kamera ve tespitler benzetim. Referans nokta gerçek bir kamera konumu değil.</p>
@@ -145,6 +192,7 @@ function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: 
         </div>
       </header>
       {hata && <p role="alert" className="uyari">{hata} <code>gokgoz isle</code> komutunun yazdığı oturum.json dosyasını seçin. Açık oturum değişmedi.</p>}
+      {kesik && <p role="alert" className="uyari">Canlı görüntü kesildi. Son kare {saat(o, o.sure)}. Kamerayı ve <code>gokgoz canli</code> komutunun çalıştığını denetleyin; bağlantı gelince ekran kendiliğinden yenilenir.</p>}
       <p className="gizli" role="status">{duyuru}</p>
       <main className="ekran" id="icerik">
         <section className="sahne" aria-label="Gökyüzü ve zaman">
@@ -153,7 +201,7 @@ function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: 
             <Serit o={o} t={t} />
             <input type="range" min={0} max={o.sure} step={o.adim} value={Math.round(t / o.adim) * o.adim}
               aria-label="Oturum zamanı" aria-valuetext={saat(o, t)}
-              onChange={(e) => { setOynuyor(false); setT(Number(e.target.value)); }} />
+              onChange={(e) => { setOynuyor(false); setIzle(false); setT(Number(e.target.value)); }} />
             <p className="aciklama">
               <span>Çizgiler uçuşların yüksekliği.</span>
               <span><i style={{ background: "var(--color-warning-bg)" }} />Uçuş verisi kesik</span>
@@ -161,7 +209,8 @@ function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: 
             </p>
             <div className="denetim">
               <span className="saat">{saat(o, t)}</span>
-              <button type="button" onClick={oynat}>{oynuyor ? "Duraklat" : "Oynat"}</button>
+              <button type="button" onClick={oynat}>{oynuyor || izle ? "Duraklat" : "Oynat"}</button>
+              {o.canli && !izle && <button type="button" onClick={() => { setOynuyor(false); setIzle(true); }}>Canlıya dön</button>}
               <button type="button" onClick={() => setHiz(HIZLAR[(HIZLAR.indexOf(hiz) + 1) % HIZLAR.length])}>Hız: {hiz} kat</button>
               <button type="button" className="ana" disabled={!siradaki} onClick={bilinmeyeneGit}>
                 {siradaki ? "Sonraki bilinmeyen cisme git" : "Bütün bilinmeyenler incelendi"}
