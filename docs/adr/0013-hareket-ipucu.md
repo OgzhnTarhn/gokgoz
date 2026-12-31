@@ -25,8 +25,8 @@ sapmanın cismin boyuna oranı):
 Sistem "kuş" demez ve hiçbir cismi listeden çıkarmaz. Yalnız bilinmeyen cismin yanına hareket ipucu yazar. Ölçü, ivmenin hıza
 oranıdır (1/s): uzaklık bilinmese de hesaplanır, çünkü ikisi de uzaklıkla aynı oranda küçülür.
 - Yolcu uçağının olağan dönüşü en çok 0,05; kuş ve drone manevrası 0,2 ve üstü olabilir.
-- Sınır **0,15 + açısal hız**. İkinci terim, düz uçan yakın cismin görüntüdeki doğal ivmesi içindir. Karar için ölçüm
-  gürültüsünün 3 katı pay bırakılır.
+- Sınır **0,08 / sin(yükseklik açısı) + açısal hız**. Bölme, bize doğru uçan cismin hızının basık görünmesi içindir; ikinci terim,
+  düz uçan yakın cismin görüntüdeki doğal ivmesi içindir. İz yüzlerce kez sınandığından gürültünün 4,5 katı pay bırakılır.
 - Üç durum: "keskin dönüyor", "düz ilerliyor", "karar için erken" (6 saniyeden kısa iz).
 - "Düz ilerliyor", kuş olmadığı anlamına gelmez; kuş da düz uçar. Ekran bunu söyler.
 

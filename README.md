@@ -125,7 +125,8 @@ C++ testleri: önce `docker build -t gokgoz-cpp -f docker/cpp.Dockerfile docker`
 - Tespit ve takip gerçek görüntüde birlikte yalnız 5 saniyelik, havadan çekilmiş dizilerde ölçüldü; 46 hedefin 14'ü
   izlenemedi ([ADR 6](docs/adr/0006-gercek-dizide-takip.md)). T-a ve T-b benzetim tespitleriyledir.
 - Tek kamera uzaklık ölçemez. Uzaklık yalnız uçağın kendi yayınından gelir.
-- "Bilinmeyen cisim", yalnız "bu yönde yayın yapan uçak bulunamadı" demektir. Sistem kuşu ayırt etmez; yer kamerası
+- "Bilinmeyen cisim", yalnız "bu yönde yayın yapan uçak bulunamadı" demektir. Sistem kuşu ayırt etmez, yalnız
+  keskin dönüşü bildirir ([ADR 13](docs/adr/0013-hareket-ipucu.md)); yer kamerası
   doğrulama setinde dedektör kuşların %96'sına da tepki verdi.
 - Saha adımları: [docs/SAHA_KAYDI.md](docs/SAHA_KAYDI.md).
 
