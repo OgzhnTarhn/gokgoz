@@ -68,8 +68,8 @@ def test_detect_frames_uses_score_and_mask():
     assert out[0][1].tolist() == [[10, 10, 0.9]]
 
 
-def calibrated(moved_at=None):
-    flights, det = scene()
+def calibrated(moved_at=None, **kw):
+    flights, det = scene(**kw)
     hfov = 2 * np.arctan(1920 / 3014)
     r = process(det, T0, 3840, 2160, P[0] + 0.05, P[1] - 0.02, hfov, flights, 900.0, moved_at)
     return flights, det, r
@@ -123,8 +123,9 @@ def test_scene_watch_finds_a_moved_camera():
 
 
 def test_held_out_aircraft_agree_with_the_reported_uncertainty():
-    _, _, r = calibrated()
+    _, _, r = calibrated(n_flights=16, seconds=4800)
     h = r.report()["ayrilan_ucak"]
+    assert h, r.report()
     assert h["ucak"] >= 4 and h["bolge_icinde"] >= 0.8 * h["ucak"]
     assert 0 < h["hata_medyan_mrad"] < 5
     assert r.report()["eslesmeyen_iz"] >= 0
@@ -132,7 +133,7 @@ def test_held_out_aircraft_agree_with_the_reported_uncertainty():
 
 def test_held_out_check_does_not_hide_a_wrong_aircraft():
     """Konumu 3 km kaymis ucak, kalibrasyon onu atsa bile en buyuk hatada gorunur."""
-    flights, _, r = calibrated()
+    flights, _, r = calibrated(n_flights=16, seconds=4800)
     c = r.calibration
     prior = Prior.rough(*c.p[:2], c.p[3], 3840, 2160)
     icao = c.used[0][1]
@@ -142,6 +143,7 @@ def test_held_out_check_does_not_hide_a_wrong_aircraft():
     ]  # fmt: skip
     moved = Calibration(c.p, c.tau, c.cov, c.used[1:], [*c.rejected, c.used[0]], converged=True)
     before = held_out_check(r.tracks, flights, moved, prior, 900.0)
+    assert before, r.report()
     after = held_out_check(r.tracks, bad, moved, prior, 900.0)
     assert after["ucak"] == before["ucak"]
     assert after["hata_en_buyuk_mrad"] > 50 > before["hata_en_buyuk_mrad"]
