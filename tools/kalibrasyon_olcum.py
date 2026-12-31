@@ -30,7 +30,14 @@ from gokgoz.calibrate import (  # noqa: E402
 from gokgoz.camera import focal_from_hfov, unproject  # noqa: E402
 from gokgoz.geo import Site  # noqa: E402
 from gokgoz.health import HealthMonitor, flight_offset  # noqa: E402
-from gokgoz.simulate import SimConfig, load_flights, observe, pointing_error  # noqa: E402
+from gokgoz.simulate import (  # noqa: E402
+    DetectorRates,
+    SimConfig,
+    load_flights,
+    observe,
+    observe_frames,
+    pointing_error,
+)
 
 YER = Site(39.93, 32.86, 900.0)
 G, Y = 3840, 2160
@@ -38,6 +45,13 @@ DER = np.pi / 180
 GUNLER = [Path("data/adsb/2026-12-23.parquet"), Path("data/adsb/2026-12-20.parquet")]
 # ADR 3: katsayi bu gun gorulmeden secildi; yalniz "dogrula" olcumunde kullanilir.
 AYRI_GUN = Path("data/adsb/2026-12-21.parquet")
+# ADR 10: dedektorun ayri test setindeki basarisi ve o karelerin alani.
+DEDEKTOR, AOT_ALAN = Path("docs/sonuclar/etiket_test.json"), 2448 * 2048
+ZINCIR = {  # (yon, saat, sahte)
+    "ana": [(0, 3, 0.0), (0, 3, 0.1)],
+    "yon": [(180, 3, 0.0), (225, 3, 0.0), (270, 3, 0.0)],
+    "sure": [(0, 1, 0.0), (0, 6, 0.0), (0, 10, 0.0)],
+}
 _UCUS = {}
 
 
@@ -76,15 +90,31 @@ def sapma(cal, p, px):
     return np.column_stack([((a - b) * ce).sum(1), ((a - b) * el).sum(1)])
 
 
-def tek_kalibrasyon(arg):
+def dedektor_oranlari(kume, model="temiz_w8"):
+    """Olculmus sonuc dosyasindan boyuta gore bulma orani; yanlis tespit alana gore buyur."""
+    d = json.loads(DEDEKTOR.read_text(encoding="utf-8"))
+    k = d["kosullar"][model]
+    oran = tuple(k[f"recall_8px_boyut_{b}"] for b in ("0-8", "8-16", "16+"))
+    return DetectorRates((8.0, 16.0), oran, d["fppi"] * G * Y / AOT_ALAN, kume)
+
+
+def tek_kalibrasyon(arg, oranlar=None):
     tohum, yon, saat, sahte, *ayri = arg
     r = np.random.default_rng([tohum, int(yon), int(saat * 10), int(sahte * 100)])
     f, gece = ucuslar(AYRI_GUN if ayri else GUNLER[tohum % 2])
     p, tau, on = kur(r, yon)
     t0 = gece + r.uniform(8, 18 - saat) * 3600
-    o = observe(f, p, tau, t0, t0 + saat * 3600, YER, SimConfig(spoof_frac=sahte), r)
+    if oranlar is None:
+        o = observe(f, p, tau, t0, t0 + saat * 3600, YER, SimConfig(spoof_frac=sahte), r)
+    else:
+        cfg = SimConfig(spoof_frac=sahte, dt=1.0)
+        o = observe_frames(f, p, tau, t0, t0 + saat * 3600, YER, cfg, oranlar, r)
     c = calibrate(o.tracks, o.reported, on, site_h=YER.h)
     s = {"yon": yon, "saat": saat, "sahte": sahte, "iz": len(o.tracks), "bulundu": c is not None}
+    if oranlar is not None:
+        izli = {i for i in o.truth.values() if i}
+        s["gecis"] = [[b, i in izli] for i, b, n in o.passes if n >= 8]
+        s["sahte_iz"] = sum(v is None for v in o.truth.values())
     if c is None:
         return s
     e = pointing_error(c.p, p, G, Y) * 1e3
@@ -101,6 +131,36 @@ def tek_kalibrasyon(arg):
         "merkez_m2": m2[0],
         "kose_m2": m2[1],
         "bildirilen_mrad": float(np.sqrt(np.trace(k[0])) * 1e3),
+    }
+
+
+def tek_zincir(arg):
+    *kosul, kume = arg
+    return tek_kalibrasyon(tuple(kosul), dedektor_oranlari(kume))
+
+
+def zincir_ozeti(sonuc):
+    """ADR 10: cozulemeyen deneme sonsuz hatali sayilir, oranlar butun denemeleredir."""
+    tam = [s["medyan"] if s["bulundu"] and s["yakinsadi"] else np.inf for s in sonuc]
+    sira = np.sort(tam)
+
+    def yuzdelik(q):
+        v = sira[min(len(sira) - 1, int(np.ceil(q * len(sira))) - 1)]
+        return round(float(v), 3) if np.isfinite(v) else None
+
+    guven = [s for s in sonuc if s.get("guvenilir")]
+    gecis = [g for s in sonuc for g in s["gecis"]]
+    ize = {}
+    for ad, a, b in (("4-8", 4, 8), ("8-16", 8, 16), ("16+", 16, np.inf)):
+        v = [bulundu for boy, bulundu in gecis if a <= boy < b]
+        ize[ad] = [sum(v), len(v)]
+    return ozetle(sonuc) | {
+        "hepsi_medyan_mrad": yuzdelik(0.5),
+        "hepsi_p90_mrad": yuzdelik(0.9),
+        "guvenilir": len(guven),
+        "guvenilir_yanlis": sum(s["medyan"] > 5.0 for s in guven),
+        "ize_donusen_gecis": ize,
+        "saatte_sahte_iz": round(sum(s["sahte_iz"] for s in sonuc) / sum(s["saat"] for s in sonuc), 2),
     }
 
 
@@ -176,7 +236,9 @@ def tek_saglik(arg):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__)
-    a.add_argument("olcum", choices=["sure", "kapsama", "dogrula", "yon", "guven", "saglik"])
+    olcumler = ["sure", "kapsama", "dogrula", "yon", "guven", "saglik", "zincir"]
+    a.add_argument("olcum", choices=olcumler)
+    a.add_argument("--bolum", choices=list(ZINCIR), default="ana", help="yalniz zincir icin")
     a.add_argument("--deneme", type=int, default=60)
     a.add_argument("--is", dest="is_", type=int, default=6)
     a.add_argument("--cikti", type=Path, default=Path("docs/sonuclar"))
@@ -184,7 +246,14 @@ def main():
     t0, n = time.time(), a.deneme
     cikti = {}
     with ProcessPoolExecutor(a.is_) as h:
-        if a.olcum == "saglik":
+        if a.olcum == "zincir":
+            kosul = [(*k, kume) for k in ZINCIR[a.bolum] for kume in (0.0, 30.0)]
+            is_ = [(70_000 + i, *k) for k in kosul for i in range(n)]
+            sonuc = list(h.map(tek_zincir, is_))
+            for j, (yon, saat, sahte, kume) in enumerate(kosul):
+                ad = f"yon{yon}_saat{saat}_sahte{sahte}_kume{kume:.0f}"
+                cikti[ad] = zincir_ozeti(sonuc[j * n : (j + 1) * n])
+        elif a.olcum == "saglik":
             for kayma in (0.05, 0.1, 0.2, 0.5, 1.0):
                 s = [x for x in h.map(tek_saglik, [(i, kayma, 1) for i in range(n)]) if x]
                 u = np.array([x["ucak"] or np.inf for x in s], float)
@@ -229,7 +298,8 @@ def main():
                     cikti[ad]["guvenilir"] = len(g)
                     cikti[ad]["guvenilir_yanlis"] = sum(s["medyan"] > 5.0 for s in g)
     a.cikti.mkdir(parents=True, exist_ok=True)
-    yol = a.cikti / f"kalibrasyon_{a.olcum}.json"
+    ad = f"zincir_{a.bolum}" if a.olcum == "zincir" else a.olcum
+    yol = a.cikti / f"kalibrasyon_{ad}.json"
     yol.write_text(json.dumps(cikti, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(cikti, indent=1, ensure_ascii=False), f"\n{time.time() - t0:.0f} sn")
 
