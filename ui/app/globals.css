@@ -38,7 +38,6 @@ button.ana { background: var(--color-primary); color: var(--color-on-primary); b
 .cisim.sol .ad { inset-inline-start: auto; inset-inline-end: 42px; }
 .cisim svg { position: static; width: 30px; height: 30px; }
 .cisim[aria-pressed="true"] .ad { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.bos-gok { position: absolute; inset-inline: 0; inset-block-end: var(--s4); text-align: center; color: var(--sky-ink); padding-inline: var(--s4); }
 
 .simge { width: 22px; height: 22px; flex: none; overflow: visible; }
 .simge * { fill: none; stroke: currentColor; stroke-width: 2.2; }

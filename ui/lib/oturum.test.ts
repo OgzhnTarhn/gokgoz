@@ -66,7 +66,7 @@ test("bozuk dosya reddedilir", () => {
 });
 
 test("bilinmeyen iddiasi kamera denetimine gore yumusar", () => {
-  assert.match(neden("unknown", "ok"), /doğrulandı/);
+  assert.match(neden("unknown", "ok"), /Kuş da olabilir.*doğrulandı/);
   assert.match(neden("unknown", "no_data"), /temkinli/);
   assert.doesNotMatch(neden("unverified", "shifted"), /yayınlayan bir uçak yok/);
 });

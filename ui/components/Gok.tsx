@@ -39,7 +39,6 @@ export function Gok({ o, i, secili, sec }: Props) {
           </button>
         ))}
       </div>
-      {kare.iz.length === 0 && <p className="bos-gok">Şu an görüş alanında cisim yok.</p>}
     </div>
   );
 }

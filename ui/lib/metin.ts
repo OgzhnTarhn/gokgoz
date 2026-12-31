@@ -16,7 +16,7 @@ export const DURUM: Record<Kimlik, string> = {
 
 const NEDEN: Record<Kimlik, string> = {
   known: "Yönü, konumunu yayınlayan bir uçakla uyuşuyor.",
-  unknown: "Bu yönde konum yayınlayan bir uçak yok.",
+  unknown: "Bu yönde konum yayınlayan bir uçak yok. Kuş da olabilir, sistem ayırt edemez.",
   ambiguous: "Bu yönde birden çok uçak var, hangisi olduğu ayırt edilemiyor.",
   unverified: "Kamera kaymış. Eşleşme bulunamaması cismin bilinmediğini göstermez.",
   pending: "Karar için birkaç ölçüm daha gerekiyor.",
