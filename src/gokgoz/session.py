@@ -6,6 +6,7 @@ from gokgoz.calibrate import MAX_GAP, direction_covariance, reported_sigma
 from gokgoz.camera import in_image, project, unproject
 from gokgoz.geo import azel_to_unit, enu_to_azel
 from gokgoz.identify import Identifier
+from gokgoz.motion import MotionHint
 from gokgoz.tracker import Tracker, TrackerConfig
 
 LATENCY_S = 0.1  # ADS-B konumunun ortalama gecikmesi (NuisanceSigma.latency_mean)
@@ -58,7 +59,7 @@ def build_session(detections, start_unix, clock, width, height, cal, flights, st
     kendini dogrulamak olurdu.
     """
     tracker = Tracker(cal.p, TrackerConfig(max_coast_s=max(3.0, 4 * step)))
-    identifier = Identifier(sigma_latency=0.35)
+    identifier, motion = Identifier(sigma_latency=0.35), MotionHint()
     cov = max(float(np.trace(direction_covariance(cal, cal.p[4:6])[0]) / 2), 1e-7)
     shift_deg = round(float(np.degrees(shift_px / cal.p[3])), 3)
     frames, events, last = [], [], {}
@@ -80,6 +81,7 @@ def build_session(detections, start_unix, clock, width, height, cal, flights, st
             event(t, "adsb", durum="geldi" if near else "koptu")
             had_adsb = bool(near)
         ids = identifier.update(t, tracks, near, adsb_time, dir_cov=cov, calibrated=not moved)
+        hints = motion.update(t, tracks)
         distance = {a["icao"]: float(np.linalg.norm(a["enu"])) for a in near}
         rows = []
         for trk in tracks:
@@ -97,6 +99,7 @@ def build_session(detections, start_unix, clock, width, height, cal, flights, st
                 round(float(np.sqrt(np.trace(trk.P[:2, :2])) * cal.p[3]), 1), who.status,
                 (who.icao or "").split("_")[0] or None,
                 round(distance[who.icao] / 1000, 1) if who.icao in distance else None,
+                hints[trk.id],
             ])  # fmt: skip
         health = ["shifted", shift_deg, 0] if moved else ["no_data", 0.0, 0]
         frames.append({"t": round(float(t), 2), "iz": rows, "adsb": bool(near), "saglik": health})

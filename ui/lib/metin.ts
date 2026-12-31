@@ -1,4 +1,4 @@
-import { yonAdi, type HamIz, type Kare, type Kimlik, type Olay } from "./oturum.ts";
+import { yonAdi, type HamIz, type Hareket, type Kare, type Kimlik, type Olay } from "./oturum.ts";
 
 const sayi = (basamak: number) => new Intl.NumberFormat("tr-TR", { minimumFractionDigits: basamak, maximumFractionDigits: basamak });
 export const s0 = (v: number) => sayi(0).format(v);
@@ -16,17 +16,22 @@ export const DURUM: Record<Kimlik, string> = {
 
 const NEDEN: Record<Kimlik, string> = {
   known: "Yönü, konumunu yayınlayan bir uçakla uyuşuyor.",
-  unknown: "Bu yönde konum yayınlayan bir uçak yok. Kuş da olabilir, sistem ayırt edemez.",
+  unknown: "Bu yönde konum yayınlayan bir uçak yok.",
   ambiguous: "Bu yönde birden çok uçak var, hangisi olduğu ayırt edilemiyor.",
   unverified: "Kamera kaymış. Eşleşme bulunamaması cismin bilinmediğini göstermez.",
   pending: "Karar için birkaç ölçüm daha gerekiyor.",
   no_adsb: "Uçuş verisi kesik, bu yüzden karşılaştırma yapılamıyor.",
 };
 
+const HAREKET: Record<NonNullable<Hareket>, string> = {
+  keskin: "Uçağa göre çok keskin dönüyor; kuş, drone ya da helikopter olabilir.",
+  duz: "Düz ilerliyor, ama kuş da düz uçabilir.",
+};
+
 /** "Bilinmeyen" iddiasi ancak kamera yonu denetlendiyse guclu soylenir. */
-export function neden(durum: Kimlik, saglik: Kare["saglik"][0]): string {
+export function neden(durum: Kimlik, saglik: Kare["saglik"][0], hareket?: Hareket): string {
   if (durum !== "unknown") return NEDEN[durum];
-  return `${NEDEN.unknown} ${saglik === "ok" ? "Kamera yönü son uçuşlarla doğrulandı." : "Kamera yönü henüz doğrulanmadı, temkinli yorumlayın."}`;
+  return `${NEDEN.unknown} ${hareket ? HAREKET[hareket] : "Kuş da olabilir, sistem ayırt edemez."} ${saglik === "ok" ? "Kamera yönü son uçuşlarla doğrulandı." : "Kamera yönü henüz doğrulanmadı, temkinli yorumlayın."}`;
 }
 
 export const yer = (z: HamIz) => `${s0(z[3])}° ${yonAdi(z[3])}, ${s0(z[4])}° yukarıda`;

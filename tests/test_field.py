@@ -83,6 +83,8 @@ def test_session_for_the_screen():
     names = {row[9] for k in s["kare"] for row in k["iz"] if row[8] == "known"}
     assert len(names) >= 3 and names <= {f"F{i}" for i in range(8)}
     assert {k["saglik"][0] for k in s["kare"]} == {"no_data"}
+    hints = {row[11] for k in s["kare"] for row in k["iz"] if row[8] == "known"}
+    assert "duz" in hints and "keskin" not in hints
 
 
 def test_session_makes_no_claim_after_the_camera_moved():

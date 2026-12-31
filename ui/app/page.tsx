@@ -191,7 +191,7 @@ function Ekran({ o, hata, dosyaAc }: { o: Oturum; hata: string | null; dosyaAc: 
               <>
                 <div className="durum">
                   <span className={iz[8]}><Simge durum={iz[8]} /></span>
-                  <p>{neden(iz[8], kare.saglik[0])}</p>
+                  <p>{neden(iz[8], kare.saglik[0], iz[11])}</p>
                 </div>
                 <dl className="olculer">
                   <dt>Yön</dt><dd>{yer(iz)}</dd>

@@ -4,7 +4,9 @@ export type Kimlik = "known" | "unknown" | "ambiguous" | "unverified" | "pending
 export type SaglikDurumu = "no_data" | "ok" | "suspect" | "shifted";
 
 /** id, x, y, azimut, yukseklik, az hizi, yuk hizi, belirsizlik px, durum, ICAO, uzaklik km */
-export type HamIz = [number, number, number, number, number, number, number, number, Kimlik, string | null, number | null];
+/** Hareket ipucu (ADR 13); null ya da yoksa karar icin erken. */
+export type Hareket = "keskin" | "duz" | null;
+export type HamIz = [number, number, number, number, number, number, number, number, Kimlik, string | null, number | null, Hareket?];
 
 export interface Kare {
   t: number;
