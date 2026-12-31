@@ -42,7 +42,8 @@ Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğ
 |---|---|---|
 | Kalibrasyonu dedektörün ölçülmüş başarısına bağlama (ADR 10) | kod ve ölçüt hazır, **ölçülmedi** | `uv run python tools/kalibrasyon_olcum.py zincir --is 2`; sonra `--bolum yon`, gerekirse `--bolum sure` |
 | Saha hatasını ayrılan uçakla ölçme (ADR 11) | kod ve ölçüt hazır, `isle` raporunda | V-a, saha videosu testinin raporlarından okunur |
-| Seyrek gelen uçuş verisi | `gokgoz.traffic`: konum hızıyla ileri taşınır, belirsizliği yaşıyla büyür; 45 sn'den yaşlısı kullanılmaz. Yalnız birim testi var | Canlı komut yazılınca bağlanacak; manevra payı gerçek trafikte ölçülmedi |
+| Seyrek gelen uçuş verisi | `gokgoz.traffic`: konum hızıyla ileri taşınır, belirsizliği yaşıyla büyür; 45 sn'den yaşlısı kullanılmaz. Yalnız birim testi var | Canlı komuta bağlandı; manevra payı gerçek trafikte ölçülmedi |
+| Canlı izleme (ADR 14) | `gokgoz canli`: kamera, tespit, takip, kimlik, sağlık ve yerel ekran tek komutta; yalnız birim testi var | Gerçek kamera ister; L-a ve L-b ölçülmedi |
 | Kuş ayrımı yerine hareket ipucu (ADR 13) | Ekran "keskin dönüyor" ya da "düz ilerliyor" der, kuş kararı vermez; yalnız birim testi var | `uv run python tools/kalibrasyon_olcum.py hareket --deneme 40 --is 2`; kuş tarafı saha kaydı ister |
 | Küçük uçakları takipte kurtarma (ADR 12) | `gokgoz.weaklink` hazır, **kapalı ve ölçülmedi**; `isle --izleyici seyrek` ile denenir | Saha videosu testinden ve ADR 10 ölçümünden sonra: `uv run python tools/kalibrasyon_olcum.py zincir --is 2 --izleyici seyrek` |
 

@@ -43,6 +43,27 @@ En az 4 uçak eşleşirse raporda `ayrilan_ucak` da çıkar: her uçak sırayla 
 Kalibrasyon güvenilirse `data/saha/sonuc/oturum.json` da yazılır. Arayüzde "Oturum dosyası aç" düğmesiyle seçince kayıt
 ekranda oynar. Dosya tarayıcıdan dışarı gönderilmez.
 
+## Canlı izleme
+Kalibrasyon güvenilir çıkınca `data/saha/sonuc/kalibrasyon.json` da yazılır. Canlı komut onunla başlar:
+
+```powershell
+cd ui; npm run build; cd ..
+uv run gokgoz canli --kaynak "rtsp://KAMERA_ADRESI" --sure 2
+```
+
+Komutun yazdığı `http://127.0.0.1:8090` adresini tarayıcıda aç. Ekran yalnız bu bilgisayardan görünür.
+
+- **Aynı kamera, aynı ayar, aynı yer:** kalibrasyon videosu canlı izlenecek kameradan, aynı çözünürlük ve yakınlaştırmayla
+  çekilmeli; kamera arada oynamamalı. Telefonun video kaydıyla canlı yayın uygulaması farklı kırpabilir; bu durumda yayının
+  kaydını `isle` komutuna ver.
+- Konum `isle` komutundaki gibi `GOKGOZ_LAT` ve `GOKGOZ_LON` ortam değişkenlerinden okunur.
+- Şifreli RTSP adresini komuta sen yaz; projeye kaydetme.
+- En çok 5,5 saat çalışır (günlük uçuş verisi hakkı). Ekran son 30 dakikayı gösterir; komut bitince bu bölüm
+  `data/canli/oturum.json` dosyasına yazılır.
+- Kameranın bilinen gecikmesi varsa `--gecikme 0.8` gibi ver.
+
+Gerçek kamerayla henüz denenmedi ([ADR 14](adr/0014-canli.md)).
+
 ## Kabul
 Açık havada 3 saatte en az 5 uçak hem görünmeli hem eşleşmeli. Trafik ölçümü bu sayının rahat aşılacağını gösteriyor;
 belirsiz olan kontrast ve pustur.
