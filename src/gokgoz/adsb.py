@@ -45,6 +45,14 @@ def outlier_mask(t: ArrayLike, enu: ArrayLike, max_speed: float = 400.0) -> np.n
     return keep
 
 
+def site_velocity(lat, lon, speed_mps, track_deg, vrate_mps, site: Site) -> np.ndarray:
+    """Tek ucagin hizini kendi yerel eksenlerinden istasyonun ENU eksenlerine cevirir."""
+    trk = np.radians(track_deg)
+    up = vrate_mps if np.isfinite(vrate_mps) else 0.0
+    local = np.array([speed_mps * np.sin(trk), speed_mps * np.cos(trk), up])
+    return enu_rotation(site) @ (enu_rotation(Site(lat, lon, 0.0)).T @ local)
+
+
 class Trajectory:
     """Bir ucagin kubik Hermite ile ara degerlenen ENU yorungesi."""
 
@@ -82,12 +90,9 @@ class Trajectory:
         enu = geodetic_to_enu(lat, lon, h, site)
         vel = np.full(enu.shape, np.nan)
         if speed_mps is not None and track_deg is not None:
-            gs, trk = np.asarray(speed_mps, dtype=float), np.radians(np.asarray(track_deg, float))
-            up = np.zeros(len(gs)) if vrate_mps is None else np.nan_to_num(np.asarray(vrate_mps))
-            local = np.column_stack([gs * np.sin(trk), gs * np.cos(trk), up])
-            to_site = enu_rotation(site)
-            for i, (la, lo) in enumerate(zip(np.asarray(lat), np.asarray(lon), strict=True)):
-                vel[i] = to_site @ (enu_rotation(Site(la, lo, 0.0)).T @ local[i])
+            up = np.zeros(len(vel)) if vrate_mps is None else np.asarray(vrate_mps, dtype=float)
+            rows = zip(lat, lon, speed_mps, track_deg, up, strict=True)
+            vel = np.array([site_velocity(*map(float, row), site) for row in rows]).reshape(-1, 3)
         return cls(t, enu, vel, sigma_m, icao)
 
     def at(self, tq: ArrayLike, max_gap: float = 30.0):

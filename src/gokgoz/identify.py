@@ -23,7 +23,11 @@ class Identity:
 
 
 class Identifier:
-    """Izleri ADS-B ucaklariyla Mahalanobis kapisiyla eslestirir."""
+    """Izleri ADS-B ucaklariyla Mahalanobis kapisiyla eslestirir.
+
+    stale_s, konumlari t anina tasinmis surekli kaynak icindir. Seyrek sorgulanan canli kaynakta
+    LiveTraffic.identifier() kullanilir; yoksa her sorgu arasinda "no_adsb" gorunur.
+    """
 
     def __init__(
         self,
