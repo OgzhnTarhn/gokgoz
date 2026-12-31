@@ -64,10 +64,20 @@ Test seti, 847 gerçek kare, görüntü başına 0,1 yanlış alarm, 3 tohum. Te
    piksel yanda gösteriyor. Kayma bilinirse kayıp geri gelir.
 2. **Asıl zararı tutarsız kayma verir.** Yön uçuştan uçuşa değişince 8 piksel bile modeli çökertir.
 3. **Etiketsiz uçak pahalı.** Uçuşların yarısını etiketlememek yaklaşık 36 puan kaybettirir; model onları arka plan sayar.
-4. **Zincir kapanıyor.** Benzetim kamerasında 1 mrad yaklaşık 3 pikseldir. 3 saatlik kalibrasyonun medyan hatası (0,32 mrad)
+4. **Zincir iyimser bir varsayımla kapanıyor.** Benzetim kamerasında 1 mrad yaklaşık 3 pikseldir. 3 saatlik kalibrasyonun medyan hatası (0,32 mrad)
    1 piksel eder, etkisiz bölgede kalır. 0,5° kamera kayması ise yaklaşık 26 pikseldir ve etiketi kullanılmaz yapar.
+   Varsayım şu: 4 pikseli aşan geçişlerin %80'i iz bırakır. Dedektör küçük cisimlerde bundan çok daha zayıf (aşağıdaki tablo),
+   yani gerçek hata 0,32 mrad'dan büyük olabilir. Ölçümü [ADR 10](docs/adr/0010-zinciri-baglama.md) tanımlıyor, henüz yapılmadı.
 5. **Zayıf nokta 0,1°.** Yaklaşık 5 piksellik bu kayma, etiketin bozulmaya başladığı 4-8 piksel aralığındadır, ama izleyici onu bir günde 60 denemenin yalnız
    32'sinde fark etti.
+
+Dedektörün tek karede bulduğu cisimler, boyuta göre (aynı test seti, görüntü başına 0,1 yanlış alarm):
+
+| Cismin boyutu | Tam model | Hızlı model (kullanılan) |
+|---|---|---|
+| 8 pikselden küçük | %13,5 | %15,3 |
+| 8-16 piksel | %53,6 | %51,8 |
+| 16 piksel ve üstü | %63,6 | %62,2 |
 
 Dürüstlük notları: K-c ilk ölçümde tutmadı (%87,8-89,5); belirsizlik 1,5 ile büyütüldü ve hiç görülmemiş bir günde yeniden
 sınandı ([ADR 3](docs/adr/0003-kapsama-duzeltmesi.md)). H1'in farkı 0,55 puan ama %95 aralığı -3,1 ile 6,0 arası; yani 5 puanlık
@@ -115,7 +125,8 @@ C++ testleri: önce `docker build -t gokgoz-cpp -f docker/cpp.Dockerfile docker`
 - Tespit ve takip gerçek görüntüde birlikte yalnız 5 saniyelik, havadan çekilmiş dizilerde ölçüldü; 46 hedefin 14'ü
   izlenemedi ([ADR 6](docs/adr/0006-gercek-dizide-takip.md)). T-a ve T-b benzetim tespitleriyledir.
 - Tek kamera uzaklık ölçemez. Uzaklık yalnız uçağın kendi yayınından gelir.
-- "Bilinmeyen cisim", yalnız "bu yönde yayın yapan uçak bulunamadı" demektir.
+- "Bilinmeyen cisim", yalnız "bu yönde yayın yapan uçak bulunamadı" demektir. Sistem kuşu ayırt etmez; yer kamerası
+  doğrulama setinde dedektör kuşların %96'sına da tepki verdi.
 - Saha adımları: [docs/SAHA_KAYDI.md](docs/SAHA_KAYDI.md).
 
 ## Atıf ve lisans
