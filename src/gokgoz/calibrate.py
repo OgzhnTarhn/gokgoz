@@ -5,7 +5,9 @@ bir izin 1000 karesi de olsa ayni yonde yanlis olabilir. Bu yuzden ucus basina e
 modele girer ve Schur tumleyeniyle elenir. Raporlanan kovaryans boylece bu yanliliklari da icerir.
 """
 
+import json
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 from scipy.stats import chi2
@@ -71,6 +73,30 @@ class Calibration:
     rejected: list = field(default_factory=list)
     rms_px: float = np.nan
     converged: bool = False
+
+
+def save_calibration(cal: Calibration, path, width: int, height: int, hours: float) -> None:
+    """Canli izlemenin okuyacagi dosya. Kameranin yonunu icerir; git disinda tutulur."""
+    data = {
+        "p": cal.p.tolist(), "tau": cal.tau, "cov": cal.cov.tolist(),
+        "used": [list(m) for m in cal.used], "rejected": [list(m) for m in cal.rejected],
+        "rms_px": cal.rms_px, "converged": cal.converged,
+        "width": width, "height": height, "hours": hours,
+    }  # fmt: skip
+    Path(path).write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+
+
+def load_calibration(path) -> tuple[Calibration, dict]:
+    """(kalibrasyon, {"width", "height", "hours"})."""
+    d = json.loads(Path(path).read_text(encoding="utf-8"))
+    cal = Calibration(
+        np.array(d["p"], dtype=float), float(d["tau"]), np.array(d["cov"], dtype=float),
+        [tuple(m) for m in d["used"]], [tuple(m) for m in d["rejected"]],
+        float(d["rms_px"]), bool(d["converged"]),
+    )  # fmt: skip
+    if cal.p.shape != (8,) or cal.cov.shape != (9, 9):
+        raise ValueError("kalibrasyon dosyasi bozuk")
+    return cal, {k: d[k] for k in ("width", "height", "hours")}
 
 
 def horizontal_sigma(traj: Trajectory, nuisance: NuisanceSigma) -> float:

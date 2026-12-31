@@ -4,17 +4,19 @@ Ucretsiz kaynak en sik 15 saniyede bir sorgulanir; o arada ucak 3-4 km gider. So
 gibi kullanmak taninan ucagi "bilinmeyen" gosterir, veriyi bayat saymak ise "ucus verisi yok".
 """
 
+from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
 
-from gokgoz.adsb import nacp_sigma, site_velocity
+from gokgoz.adsb import Trajectory, nacp_sigma, site_velocity
 from gokgoz.geo import Site, geodetic_to_enu
 from gokgoz.identify import Identifier
 
 # Kalibrasyondaki MAX_GAP ile ayni: bundan yasli konumla karsilastirma yapilmaz.
 MAX_AGE_S = 45.0
 # Asagidaki buyukler muhendislik secimidir, gercek trafikte olculmedi.
+HISTORY_S = 1800.0  # biten izi ucusla karsilastirmak icin saklanan gecmis
 SIGMA_FLOOR_M = 30.0
 SIGMA_DEFAULT_M = 60.0
 SIGMA_BARO_M = 150.0  # basinc yuksekligi gercek yukseklikten sapar
@@ -40,6 +42,7 @@ class LiveTraffic:
         self.site, self.max_age_s = site, max_age_s
         self.received_t: float | None = None  # son basarili yanitin zamani
         self._last: dict[str, _Report] = {}
+        self._history: dict[str, deque] = {}
 
     def identifier(self, **kw) -> Identifier:
         """Bayatlama siniri bu kaynakla uyumlu kimliklendirici."""
@@ -51,9 +54,23 @@ class LiveTraffic:
         for row in rows:
             old = self._last.get(row["icao"])
             if old is None or row["t"] > old.t:
-                self._last[row["icao"]] = self._report(row, old)
+                new = self._last[row["icao"]] = self._report(row, old)
+                self._history.setdefault(row["icao"], deque()).append(new)
         oldest = received_t - self.max_age_s
         self._last = {k: r for k, r in self._last.items() if r.t >= oldest}
+        for icao, q in list(self._history.items()):
+            while q and q[0].t < received_t - HISTORY_S:
+                q.popleft()
+            if not q:
+                del self._history[icao]
+
+    def trajectories(self) -> list[Trajectory]:
+        """Saklanan raporlardan yorungeler; en az iki raporu olan ucaklar."""
+        return [
+            Trajectory([r.t for r in q], [r.enu for r in q], [r.vel for r in q],
+                       [r.sigma for r in q], icao)
+            for icao, q in self._history.items() if len(q) >= 2
+        ]  # fmt: skip
 
     def _report(self, row, old):
         enu = np.asarray(

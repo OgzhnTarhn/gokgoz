@@ -1,4 +1,4 @@
-"""Komut satiri: oturum kaydi, ozet, birebir oynatma denetimi ve saha videosu isleme."""
+"""Komut satiri: oturum kaydi, ozet, saha videosu isleme ve canli izleme."""
 
 import argparse
 import hashlib
@@ -182,6 +182,7 @@ def read_mask(path, info, parser):
 def process_video(a, where, parser):
     """Video dosyalarindan guven kararina kadar butun hat."""
     from gokgoz import field, session, simulate
+    from gokgoz.calibrate import save_calibration
     from gokgoz.geo import Site
     from gokgoz.videoread import sample_video, video_info
 
@@ -209,16 +210,56 @@ def process_video(a, where, parser):
         det=np.concatenate([d for _, d in det]) if det else np.zeros((0, 3)),
     )
     print(text)
-    screen = a.cikti / "oturum.json"
+    screen, saved = a.cikti / "oturum.json", a.cikti / "kalibrasyon.json"
     if not result.trusted:
-        screen.unlink(missing_ok=True)  # eski kosunun ekrani yeni sonucmus gibi durmasin
+        for old in (screen, saved):  # eski kosunun ciktisi yeni sonucmus gibi durmasin
+            old.unlink(missing_ok=True)
         return
+    if result.used_until is None:
+        hours = det[-1][0] / 3600
+        save_calibration(result.calibration, saved, info["width"], info["height"], hours)
+    else:
+        saved.unlink(missing_ok=True)  # kamera oynadi; bu yon artik gecerli degil
     data = session.build_session(
         det, start, a.baslangic.strftime("%H:%M:%S"), info["width"], info["height"],
         result.calibration, flights, a.adim, result.used_until, scene.shift_px if scene else 0.0,
     )  # fmt: skip
     screen.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     print(f"Ekranda gormek icin arayuzde 'Oturum dosyası aç' ile secin: {screen}")
+
+
+def watch_live(a, where, parser):
+    """Guvenilir kalibrasyonla kamerayi canli izler; ekran yalniz bu bilgisayara acilir."""
+    from gokgoz import field, live
+    from gokgoz.calibrate import load_calibration, trustworthy
+    from gokgoz.geo import Site
+
+    if not 0 < a.sure <= live.MAX_HOURS:
+        parser.error(f"--sure 0 ile {live.MAX_HOURS} saat arasinda olmali (gunluk istek hakki)")
+    if not (a.arayuz / "index.html").exists():
+        parser.error(f"ekran bulunamadi: {a.arayuz}; ui klasorunde 'npm run build' calistirin")
+    try:
+        cal, info = load_calibration(a.kalibrasyon)
+    except (OSError, ValueError, KeyError) as exc:
+        parser.error(f"kalibrasyon okunamadi ({type(exc).__name__}); once 'gokgoz isle' calistirin")
+    if not trustworthy(cal):
+        parser.error("kalibrasyon guvenilir degil; daha uzun kayitla yeniden 'gokgoz isle'")
+    mask = read_mask(a.maske, info, parser) if a.maske else None
+    scene = field.SceneWatch(read_mask(a.manzara, info, parser)) if a.manzara else None
+    net = field.load_detector(a.agirlik)
+
+    def detect(gray):
+        return field.detect_frames([(0.0, gray)], net, mask, a.puan)[0][1]
+
+    pipe = live.LivePipeline(cal, info, detect, Site(*where), a.adim, scene)
+    interval = poll_interval(a.sure * 3600)
+    poller = AdsbPoller(adsb_fetcher(where[0], where[1]), min_interval=interval)
+    live.run(make_source(a.kaynak, a.fps), pipe, lambda: ask(poller), a.sure * 3600, a.adim,
+             a.arayuz, a.port, a.gecikme, paced=not live.is_camera(a.kaynak))  # fmt: skip
+    a.cikti.mkdir(parents=True, exist_ok=True)
+    if pipe.frames:
+        (a.cikti / "oturum.json").write_bytes(pipe.payload())
+        print(f"Son bolum kaydedildi: {a.cikti / 'oturum.json'}")
 
 
 def main(argv=None):
@@ -248,9 +289,26 @@ def main(argv=None):
                    help="seyrek: kucuk ucaklar icin, denemelik (ADR 12)")  # fmt: skip
     i.add_argument("--agirlik", type=Path, default=Path("runs/etiket/temiz_w8_s0/model.pt"))
     i.add_argument("--cikti", type=Path, default=Path("data/saha/sonuc"))
+    c = sub.add_parser("canli", help="kalibre edilmis kamerayi canli izle")
+    c.add_argument("--kaynak", required=True, help="aygit no | rtsp://... | dosya (deneme)")
+    c.add_argument("--kalibrasyon", type=Path, default=Path("data/saha/sonuc/kalibrasyon.json"))
+    c.add_argument("--sure", type=float, default=2.0, help="saat")
+    c.add_argument("--adim", type=float, default=1.0, help="kare araligi, saniye")
+    c.add_argument("--fps", type=float, default=30.0, help="yalniz dosya kaynaginda okuma hizi")
+    c.add_argument("--gecikme", type=float, default=0.0, help="kameranin bilinen gecikmesi, sn")
+    c.add_argument("--puan", type=float, default=0.3, help="en dusuk tespit puani")
+    c.add_argument("--maske", type=Path, help="beyaz = kullanilacak gokyuzu")
+    c.add_argument("--manzara", type=Path, help="beyaz = duragan ufuk/cati; oynamayi denetler")
+    c.add_argument("--agirlik", type=Path, default=Path("runs/etiket/temiz_w8_s0/model.pt"))
+    c.add_argument("--arayuz", type=Path, default=Path("ui/out"))
+    c.add_argument("--port", type=int, default=8090)
+    c.add_argument("--cikti", type=Path, default=Path("data/canli"))
     a = p.parse_args(argv)
     if a.cmd == "ozet":
         print(json.dumps(summary(a.dizin), indent=2))
+        return
+    if a.cmd == "canli":
+        watch_live(a, site_from_env(p), p)
         return
     if a.cmd == "isle":
         process_video(a, site_from_env(p), p)
