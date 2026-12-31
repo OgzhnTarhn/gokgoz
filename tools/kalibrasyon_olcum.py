@@ -31,6 +31,7 @@ from gokgoz.camera import focal_from_hfov, unproject  # noqa: E402
 from gokgoz.field import LINKERS  # noqa: E402
 from gokgoz.geo import Site  # noqa: E402
 from gokgoz.health import HealthMonitor, flight_offset  # noqa: E402
+from gokgoz.motion import MotionHint  # noqa: E402
 from gokgoz.simulate import (  # noqa: E402
     DetectorRates,
     SimConfig,
@@ -39,6 +40,7 @@ from gokgoz.simulate import (  # noqa: E402
     observe_frames,
     pointing_error,
 )
+from gokgoz.tracker import Tracker  # noqa: E402
 
 YER = Site(39.93, 32.86, 900.0)
 G, Y = 3840, 2160
@@ -133,6 +135,26 @@ def tek_kalibrasyon(arg, oranlar=None, izleyici="ardisik"):
         "kose_m2": m2[1],
         "bildirilen_mrad": float(np.sqrt(np.trace(k[0])) * 1e3),
     }
+
+
+def tek_hareket(tohum):
+    """ADR 13, H-a: gercek trafikte ucak izlerinin kacina keskin donus isareti konuyor?"""
+    r = np.random.default_rng([80_000 + tohum])
+    f, gece = ucuslar(GUNLER[tohum % 2])
+    p, tau, _ = kur(r, r.uniform(0, 360))
+    t0 = gece + r.uniform(8, 17) * 3600
+    # Tespit kusursuz: olculen, izleyicinin degil hareket kuralinin yanilma payi.
+    cfg = SimConfig(dt=1.0, p_detect_track=1.0, false_tracks_per_hour=0.0)
+    o = observe(f, p, tau, t0, t0 + 3600, YER, cfg, r)
+    izleyici, ipucu, son = Tracker(p), MotionHint(), {}
+    bas = t0 - tau
+    kare = [[] for _ in range(3600)]
+    for iz in o.tracks:
+        for t, px in zip(iz.t, iz.px, strict=True):
+            kare[int(round(t - bas))].append(px)
+    for t, k in enumerate(kare):
+        son |= {a: b for a, b in ipucu.update(t, izleyici.step(t, k)).items() if b}
+    return {"iz": len(son), "keskin": sum(v == "keskin" for v in son.values())}
 
 
 def tek_zincir(arg):
@@ -237,7 +259,7 @@ def tek_saglik(arg):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__)
-    olcumler = ["sure", "kapsama", "dogrula", "yon", "guven", "saglik", "zincir"]
+    olcumler = ["sure", "kapsama", "dogrula", "yon", "guven", "saglik", "zincir", "hareket"]
     a.add_argument("olcum", choices=olcumler)
     a.add_argument("--bolum", choices=list(ZINCIR), default="ana", help="yalniz zincir icin")
     a.add_argument("--deneme", type=int, default=60)
@@ -248,7 +270,12 @@ def main():
     t0, n = time.time(), a.deneme
     cikti = {}
     with ProcessPoolExecutor(a.is_) as h:
-        if a.olcum == "zincir":
+        if a.olcum == "hareket":
+            s = list(h.map(tek_hareket, range(n)))
+            iz, keskin = sum(x["iz"] for x in s), sum(x["keskin"] for x in s)
+            oran = [round(keskin / max(iz, 1), 4), oran_araligi(keskin, max(iz, 1))]
+            cikti = {"saat": n, "ucak_izi": iz, "keskin": keskin, "oran": oran}
+        elif a.olcum == "zincir":
             kosul = [(*k, kume) for k in ZINCIR[a.bolum] for kume in (0.0, 30.0)]
             is_ = [(70_000 + i, *k, a.izleyici) for k in kosul for i in range(n)]
             sonuc = list(h.map(tek_zincir, is_))
