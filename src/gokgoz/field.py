@@ -80,10 +80,14 @@ class SceneWatch:
     def watch(self, frames):
         """Kareleri oldugu gibi gecirir, arada bir manzarayi olcer."""
         for t, gray in frames:
-            if t >= self._next and self.moved_at is None:
-                self._next = t + self.step_s
-                self._look(t, gray)
+            self.look(t, gray)
             yield t, gray
+
+    def look(self, t, gray):
+        """Sirasi geldiyse manzarayi olcer."""
+        if t >= self._next and self.moved_at is None:
+            self._next = t + self.step_s
+            self._look(t, gray)
 
     def _look(self, t, gray):
         if self._monitor is None:
