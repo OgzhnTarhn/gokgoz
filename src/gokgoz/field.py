@@ -4,12 +4,23 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from gokgoz.calibrate import Calibration, Prior, Track, calibrate, reported_sigma, trustworthy
+from gokgoz.calibrate import (
+    Calibration,
+    Prior,
+    Track,
+    calibrate,
+    direction_covariance,
+    refine,
+    reported_sigma,
+    trustworthy,
+)
 from gokgoz.camera import focal_from_hfov
+from gokgoz.health import flight_offset
 from gokgoz.pixtrack import build_tracks
 from gokgoz.scene import SceneMonitor, SceneReference
 
 MIN_AIRCRAFT, MAX_SIGMA = 3, 2e-3  # ADR 5
+INSIDE_95 = 5.99  # iki serbestlikli ki-kare %95 siniri
 MOVE_MARGIN_S = 60.0  # oynama en gec bu kadar sonra fark edilir; oncesi guvenli sayilir
 
 
@@ -94,12 +105,56 @@ class SceneWatch:
         return "kamera oynamadı"
 
 
+def held_out_check(tracks, flights, cal, prior, site_h) -> dict | None:
+    """ADR 11: her ucagi sirayla disarida birakip kalanlarla cozer, onun yon hatasini olcer.
+
+    Aykiri diye atilan ucaklar da olculur. Yeterli ucak yoksa None.
+    """
+    by_track, by_name = {t.id: t for t in tracks}, {f.icao: f for f in flights}
+
+    def pairs(names):
+        return [(by_track[t], by_name[n]) for t, n in names]
+
+    def aircraft(pair):
+        return pair[1].icao.split("_")[0]
+
+    used, everything = pairs(cal.used), pairs(cal.used + cal.rejected)
+    errors, expected, inside, unsolved = [], [], 0, 0
+    start = np.append(cal.p, cal.tau)
+    for name in sorted({aircraft(p) for p in everything}):
+        rest = [p for p in used if aircraft(p) != name]
+        if len({aircraft(p) for p in rest}) < MIN_AIRCRAFT:
+            continue
+        mine = [p for p in everything if aircraft(p) == name]
+        track, flight = max(mine, key=lambda p: len(p[0].t))
+        c = refine(rest, prior, site_h=site_h, start=start)
+        off = flight_offset(track, flight, c, site_h=site_h) if c.converged else None
+        if off is None:
+            unsolved += 1
+            continue
+        cov = off.cov + direction_covariance(c, np.median(track.px, axis=0))[0]
+        errors.append(float(np.linalg.norm(off.offset)))
+        expected.append(float(np.sqrt(np.trace(cov))))
+        inside += bool(off.offset @ np.linalg.solve(cov, off.offset) <= INSIDE_95)
+    if not errors and not unsolved:
+        return None
+    out = {"ucak": len(errors), "cozulemeyen": unsolved, "bolge_icinde": inside}
+    if errors:
+        out |= {
+            "hata_medyan_mrad": round(float(np.median(errors)) * 1e3, 2),
+            "hata_en_buyuk_mrad": round(max(errors) * 1e3, 2),
+            "beklenen_medyan_mrad": round(float(np.median(expected)) * 1e3, 2),
+        }
+    return out
+
+
 @dataclass
 class FieldResult:
     tracks: list[Track]
     calibration: Calibration | None
     trusted: bool
     used_until: float | None = None  # kamera oynadiysa kullanilan son saniye
+    held_out: dict | None = None  # ayrilan ucaklarla olculen hata, ADR 11
 
     def reason(self) -> str:
         c = self.calibration
@@ -133,6 +188,8 @@ class FieldResult:
         return out | {
             "eslesen_ucak": len(c.used),
             "reddedilen": len(c.rejected),
+            "eslesmeyen_iz": len(self.tracks) - len(c.used) - len(c.rejected),
+            "ayrilan_ucak": self.held_out,
             "bildirilen_sigma_mrad": round(reported_sigma(c) * 1e3, 3),
             "rms_px": round(float(c.rms_px), 2),
             "saat_farki_s": round(float(c.tau), 3),
@@ -160,11 +217,13 @@ def process(detections, start_unix, width, height, yaw, pitch, hfov, flights, si
     tracks = [
         replace(t, t=np.asarray(t.t) + start_unix) for t in build_tracks(detections, width, height)
     ]
-    cal = None
+    cal = check = None
     if len(tracks) >= 2:
         lo, hi = min(t.t[0] for t in tracks) - 120, max(t.t[-1] for t in tracks) + 120
         near = [f for f in flights if f.t[-1] >= lo and f.t[0] <= hi]
         prior = Prior.rough(yaw, pitch, focal_from_hfov(width, hfov), width, height)
         if near:
             cal = calibrate(tracks, near, prior, site_h=site_h)
-    return FieldResult(tracks, cal, trustworthy(cal, MIN_AIRCRAFT, MAX_SIGMA), until)
+        if cal is not None:
+            check = held_out_check(tracks, near, cal, prior, site_h)
+    return FieldResult(tracks, cal, trustworthy(cal, MIN_AIRCRAFT, MAX_SIGMA), until, check)

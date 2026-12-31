@@ -157,7 +157,8 @@ def olc_bir(yer):
     c, izler = s.calibration, {t.id: t for t in s.tracks}
     d = {"deneme": int(yer.name), "guvenilir": s.trusted, "iz": len(izler),
          "gercek_ucak": len(np.unique(z["ornek"][:, 1])),
-         "tespit_orani": round(bulma(det, z["ornek"]), 4)}  # fmt: skip
+         "tespit_orani": round(bulma(det, z["ornek"]), 4),
+         "ayrilan_ucak": s.held_out}  # fmt: skip
     if c is not None:
         e = pointing_error(c.p, p, G, Y) * 1e3
         es = [dogru_mu(izler[a], u, z["ornek"], z["icao"], b["t0"]) for a, u in c.used]
@@ -175,13 +176,18 @@ def olc(cikti):
             print(d, flush=True)
             satir.append(d)
     g = [x for x in satir if x["guvenilir"]]
+    # ADR 11: cozulemeyen ucak da paydada kalir.
+    a = [x["ayrilan_ucak"] for x in satir if x["ayrilan_ucak"]]
+    ic, n = sum(x["bolge_icinde"] for x in a), sum(x["ucak"] + x["cozulemeyen"] for x in a)
     sonuc = {
         "denemeler": satir,
         "F-a": len(satir) >= 4 and len(g) >= 3 and all(x["medyan_mrad"] <= 2.5 for x in g),
         "F-b": len(g) > 0 and all(x["yanlis_eslesme"] == 0 for x in g),
+        "V-a": n > 0 and ic >= 0.8 * n,
+        "ayrilan_toplam": [ic, n],
     }
     cikti.write_text(json.dumps(sonuc, indent=2) + "\n", encoding="utf-8", newline="\n")
-    print({k: sonuc[k] for k in ("F-a", "F-b")})
+    print({k: sonuc[k] for k in ("F-a", "F-b", "V-a")})
 
 
 def main():

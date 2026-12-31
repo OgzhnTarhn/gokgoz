@@ -6,8 +6,9 @@ import cv2
 import numpy as np
 
 from gokgoz.adsb import Trajectory
+from gokgoz.calibrate import Calibration, Prior
 from gokgoz.camera import in_image, project
-from gokgoz.field import SceneWatch, detect_frames, process
+from gokgoz.field import SceneWatch, detect_frames, held_out_check, process
 from gokgoz.geo import apparent_direction
 from gokgoz.session import build_session, sky_grid
 from gokgoz.simulate import pointing_error
@@ -119,3 +120,37 @@ def test_scene_watch_finds_a_moved_camera():
     dull = SceneWatch(np.zeros((480, 640), bool))
     list(dull.watch(frames(150)))
     assert dull.moved_at is None and "denetlenemedi" in dull.note()
+
+
+def test_held_out_aircraft_agree_with_the_reported_uncertainty():
+    _, _, r = calibrated()
+    h = r.report()["ayrilan_ucak"]
+    assert h["ucak"] >= 4 and h["bolge_icinde"] >= 0.8 * h["ucak"]
+    assert 0 < h["hata_medyan_mrad"] < 5
+    assert r.report()["eslesmeyen_iz"] >= 0
+
+
+def test_held_out_check_does_not_hide_a_wrong_aircraft():
+    """Konumu 3 km kaymis ucak, kalibrasyon onu atsa bile en buyuk hatada gorunur."""
+    flights, _, r = calibrated()
+    c = r.calibration
+    prior = Prior.rough(*c.p[:2], c.p[3], 3840, 2160)
+    icao = c.used[0][1]
+    bad = [
+        Trajectory(f.t, f.enu + [3000.0, 3000.0, 0.0], f.vel, f.sigma_m, f.icao)
+        if f.icao == icao else f for f in flights
+    ]  # fmt: skip
+    moved = Calibration(c.p, c.tau, c.cov, c.used[1:], [*c.rejected, c.used[0]], converged=True)
+    before = held_out_check(r.tracks, flights, moved, prior, 900.0)
+    after = held_out_check(r.tracks, bad, moved, prior, 900.0)
+    assert after["ucak"] == before["ucak"]
+    assert after["hata_en_buyuk_mrad"] > 50 > before["hata_en_buyuk_mrad"]
+    assert after["bolge_icinde"] < before["bolge_icinde"]
+
+
+def test_held_out_check_needs_enough_aircraft():
+    flights, _, r = calibrated()
+    c = r.calibration
+    few = Calibration(c.p, c.tau, c.cov, c.used[:3], [], converged=True)
+    prior = Prior.rough(*c.p[:2], c.p[3], 3840, 2160)
+    assert held_out_check(r.tracks, flights, few, prior, 900.0) is None
