@@ -1,6 +1,6 @@
 # Durum
 
-Güncelleme: 2026-12-30. Yeni sohbet buradan başlasın. Kapsam `docs/KAPSAM.md`, ölçütler `docs/adr/`, sayılar README tablosu.
+Güncelleme: 2026-12-31. Yeni sohbet buradan başlasın. Kapsam `docs/KAPSAM.md`, ölçütler `docs/adr/`, sayılar README tablosu.
 
 | Faz | Durum | Kanıt |
 |---|---|---|
@@ -35,6 +35,16 @@ Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğ
 Ölçümden sonra eklenen, yalnız birim testi olan özellikler: `isle` çekim sırasında kameranın oynadığını manzaradan anlar
 (`--manzara`), güvenilir kayıt için ekran oturumu yazar; arayüz bu dosyayı açar ve gerçek kaydı benzetimden ayırır.
 `tools/demo_uret.py` açı ızgarasını artık ortak modülden alır; demo bu değişiklikten sonra yeniden üretilmedi.
+
+## Üçüncü tur: benzetimi gerçeğe yaklaştırma
+
+| İş | Durum | Kalan |
+|---|---|---|
+| Kalibrasyonu dedektörün ölçülmüş başarısına bağlama (ADR 10) | kod ve ölçüt hazır, **ölçülmedi** | `uv run python tools/kalibrasyon_olcum.py zincir --is 2`; sonra `--bolum yon`, gerekirse `--bolum sure` |
+| Saha hatasını ayrılan uçakla ölçme (ADR 11) | kod ve ölçüt hazır, `isle` raporunda | V-a, saha videosu testinin raporlarından okunur |
+| Küçük uçakları takipte kurtarma | başlamadı | Önce yukarıdaki saha videosu testi bugünkü izleyiciyle koşulmalı |
+
+README'deki 0,32 mrad, geçişlerin %80'inin iz bıraktığı varsayımına dayanır ve ADR 10 ölçülünce yenilenecek.
 
 ## Eksikler, önem sırasıyla
 

@@ -28,6 +28,10 @@ uv run gokgoz isle data/saha/video.mp4 --baslangic 2026-12-30T10:00:05+03:00 --y
 "kalibrasyon güvenilir" demiyorsa sonuç kullanılmaz. Raporda konum yazmaz; ama yön, saat ve uçak kimliği birlikte konumu ele
 verebilir, bu yüzden `data/saha/` dışına çıkarma. Bu komut gerçek telefon videosuyla henüz denenmedi.
 
+En az 4 uçak eşleşirse raporda `ayrilan_ucak` da çıkar: her uçak sırayla dışarıda bırakılır ve yönü kalanlarla tahmin edilir.
+`hata_medyan_mrad`, `beklenen_medyan_mrad` ile aynı büyüklükteyse sistem hatasını doğru biliyor demektir
+([ADR 11](adr/0011-ayrilan-ucakla-hata.md)).
+
 İsteğe bağlı iki maske, videoyla aynı boyutta siyah beyaz PNG'dir:
 - `--maske`: beyaz yerler gökyüzüdür, tespit yalnız orada aranır. Çatı ve direklerden gelen yanlış alarmı keser.
 - `--manzara`: beyaz yerler kıpırdamayan ufuk ya da çatı çizgisidir. Pencere ve sokağı beyaz yapma. Telefon çekim sırasında
