@@ -9,6 +9,7 @@ Ornek: PYTHONPATH=tools uv run python tools/demo_uret.py
 """
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -20,23 +21,16 @@ from gokgoz.calibrate import (
     Track,
     associate,
     calibrate,
-    direction_covariance,
     trustworthy,
 )
 from gokgoz.camera import focal_from_hfov, in_image, project
 from gokgoz.geo import apparent_direction, azel_to_unit, enu_to_azel
 from gokgoz.health import HealthMonitor, flight_offset
-from gokgoz.identify import Identifier
-from gokgoz.session import sky_grid
+from gokgoz.session import LATENCY_S, Engine, header
 from gokgoz.simulate import SimConfig, observe, pointing_error, report
-from gokgoz.tracker import Tracker
 
 SAAT, SURE, DT, YAZ = 13.0, 45 * 60, 0.5, 4  # baslangic saati, sn, sn, kac adimda bir yazilir
 KESINTI, KAYMA_T = (840.0, 930.0), 1380.0
-
-
-def yuvarla(a, n):
-    return [round(float(v), n) for v in np.ravel(a)]
 
 
 def main():
@@ -85,12 +79,8 @@ def main():
     yol = np.column_stack([-1500 + 9.0 * s, 2300 - 1.5 * s, 900 + 60 * np.sin(s / 40)])
     ucak.append((apparent_direction(yol, YER.h), (s > 0) & (s < 330), np.zeros(2)))
 
-    iz, kim, saglik = Tracker(cal.p), Identifier(sigma_latency=0.35), HealthMonitor(cal)
-    kareler, olaylar, gecmis, ilk, son_gor = [], [], {}, {}, {}
-    son_adsb, onceki_kesinti, kaymis = None, False, False
-
-    def olay(zaman, tur, **ek):
-        olaylar.append({"t": round(float(zaman), 1), "tur": tur, **ek})
+    motor, saglik = Engine(cal, DT), HealthMonitor(cal)
+    kareler, olaylar, gecmis, son_gor, son_adsb = [], [], {}, {}, None
 
     def bitir(kimlik):
         """Biten izi saglik izleyicisine verir."""
@@ -103,22 +93,11 @@ def main():
         if not cift:
             return
         sapma = flight_offset(*cift[0], cal, site_h=YER.h)
-        if sapma is None:
-            return
-        eski = saglik.state.status
-        yeni = saglik.update(sapma)
-        if yeni.status != eski:
-            olay(
-                simdi,
-                "saglik",
-                durum=yeni.status,
-                kayma_derece=round(float(np.degrees(yeni.shift_rad)), 3),
-                ucak=yeni.n_flights,
-            )
+        if sapma is not None:
+            saglik.update(sapma)
 
     for k, simdi in enumerate(t):
-        kaymis = simdi >= KAYMA_T
-        kamera = q if kaymis else p
+        kamera = q if simdi >= KAYMA_T else p
         nokta = []
         for d, gor, yan in ucak:
             if gor[k] and r.random() < 0.9:
@@ -127,74 +106,38 @@ def main():
                     nokta.append(px[0] + yan + r.normal(0, 0.8, 2))
         nokta += list(r.uniform(0, [G, Y], (r.poisson(0.3), 2)))
         nokta = np.array(nokta).reshape(-1, 2)
-        izler = iz.step(simdi + 1.0, nokta)
         kesinti = KESINTI[0] <= simdi < KESINTI[1]
-        if kesinti != onceki_kesinti:
-            olay(simdi, "adsb", durum="koptu" if kesinti else "geldi")
-            onceki_kesinti = kesinti
         if not kesinti:
             son_adsb = simdi
-        ac = []
+        yakin = []
         for tr in yayin:
-            enu, _, sig, ok = tr.at(np.array([simdi + t0 + cal.tau + 0.1]), MAX_GAP)
+            enu, _, sig, ok = tr.at(np.array([simdi + t0 + cal.tau + LATENCY_S]), MAX_GAP)
             if ok[0]:
-                ac.append({"icao": tr.icao, "enu": enu[0], "sigma_m": max(float(sig[0]), 45.0)})
-        kov = float(np.trace(direction_covariance(cal, [[G / 2, Y / 2]])[0]) / 2)
-        sonuc = kim.update(
-            simdi,
-            izler,
-            ac,
-            son_adsb,
-            dir_cov=max(kov, 1e-7),
-            calibrated=saglik.state.status != "shifted",
-        )
-        uzak = {a["icao"]: float(np.linalg.norm(a["enu"])) for a in ac}
-        satir = []
-        for i in izler:
+                yakin.append({"icao": tr.icao, "enu": enu[0], "sigma_m": max(float(sig[0]), 45.0)})
+        h = saglik.state
+        durum = [h.status, round(float(np.degrees(h.shift_rad)), 3), h.n_flights]
+        kare, yeni = motor.step(simdi, np.column_stack([nokta, np.ones(len(nokta))]), yakin,
+                                son_adsb, not kesinti, durum)  # fmt: skip
+        olaylar += yeni
+        for i in motor.tracks:
             z, _ = project(cal.p, azel_to_unit(i.x[0], i.x[1])[None])
-            if i.last_t == simdi + 1.0:
+            if i.last_t == simdi:
                 j = int(np.argmin(np.hypot(*(nokta - z[0]).T)))
                 gecmis.setdefault(i.id, []).append((simdi, nokta[j]))
             son_gor[i.id] = simdi
-            s_ = sonuc[i.id]
-            if i.id not in ilk:
-                ilk[i.id] = {"durum": None}
-            if s_.status != ilk[i.id]["durum"] and s_.status in (
-                "known",
-                "unknown",
-                "ambiguous",
-                "unverified",
-            ):
-                if s_.status == "unknown" or ilk[i.id]["durum"] == "unknown":
-                    olay(simdi, "kimlik", iz=i.id, durum=s_.status)
-                ilk[i.id]["durum"] = s_.status
-            if k % YAZ == 0:
-                satir.append([i.id, *yuvarla(z[0], 1), *yuvarla(np.degrees(i.x[:2]), 2),
-                              *yuvarla(np.degrees(i.x[2:]), 4),
-                              round(float(np.sqrt(np.trace(i.P[:2, :2])) * cal.p[3]), 1), s_.status,
-                              (s_.icao or "").split("_")[0] or None,
-                              round(uzak[s_.icao] / 1000, 1) if s_.icao in uzak else None])  # fmt: skip
         for kimlik in [a for a in gecmis if simdi - son_gor[a] > 3.5]:
             bitir(kimlik)
         if k % YAZ == 0:
-            h = saglik.state
-            kareler.append({"t": round(float(simdi), 1), "iz": satir, "adsb": not kesinti,
-                            "saglik": [h.status, round(np.degrees(h.shift_rad), 3), h.n_flights]})  # fmt: skip
-    izgara = sky_grid(cal.p, G, Y)
-    veri = {
-        "benzetim": True, "genislik": G, "yukseklik": Y, "sure": SURE, "adim": DT * YAZ,
-        "baslangic": "13:00", "kare": kareler, "olay": olaylar, "izgara": izgara,
-        "kalibrasyon": {"ucak": len(cal.used), "sure_saat": 3,
-                        "belirsizlik_derece": round(float(np.degrees(np.sqrt(np.trace(direction_covariance(cal, [[G / 2, Y / 2]])[0])))), 4)},
+            kareler.append(kare)
+    veri = header(cal, G, Y, "13:00", DT * YAZ, 3) | {
+        "benzetim": True, "sure": SURE, "kare": kareler, "olay": olaylar,
     }  # fmt: skip
     yol = Path("ui/public/oturum.json")
     yol.write_text(json.dumps(veri, separators=(",", ":"), ensure_ascii=False), encoding="utf-8")
     print(yol, round(yol.stat().st_size / 1e6, 2), "MB,", len(kareler), "kare")
     for e in olaylar:
         print(e)
-    from collections import Counter
-
-    print(Counter(i[8] for k in kareler for i in k["iz"]), "iz sayisi", len(ilk))
+    print(Counter(i[8] for k in kareler for i in k["iz"]), "iz sayisi", len(son_gor))
 
 
 if __name__ == "__main__":
