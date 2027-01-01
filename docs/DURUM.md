@@ -65,8 +65,14 @@ README'deki 0,32 mrad, geçişlerin %80'inin iz bıraktığı varsayımına daya
 
 ## Eksikler, önem sırasıyla
 
-1. **Saha kaydı.** Gerçek kamerayla hiçbir şey ölçülmedi. Adımlar: `docs/SAHA_KAYDI.md`.
-2. **İkinci turun üç test ölçümü** (yukarıda). TartanAviation sunucusu 2026-12-29'da hâlâ yanıt vermiyordu.
+1. **Saha kaydı.** Gerçek kamerayla hiçbir şey ölçülmedi. Adımlar: `docs/SAHA_KAYDI.md`. Önce hazır kayıt denenecek:
+   [TartanAviation](https://github.com/castacks/TartanAviation), bir havalimanında sabit yer kameraları, kamera konumu ve uçuş
+   kaydıyla (CC BY 4.0, 550 video, 3,5 TB; tek videoluk örnek 2 GB).
+   - Sunucu 2027-01-01'de de kapalıydı ([arıza kaydı](https://github.com/castacks/TartanAviation/issues/14)). Hiçbir video indirilmedi.
+   - Açılınca: önce örnek video, sonra aynı kamera ve aynı günden birkaç açık hava videosu. Ölçüt indirmeden önce ADR'ye yazılır.
+   - Önce bakılacaklar: video saatinin dilimi, kameranın videolar arasında oynayıp oynamadığı, uçak sayısı.
+   - Kendi kameramızın yerini tutmaz: uçaklar havalimanına yakın, görüntüdeki boyları daha büyük.
+2. **İkinci turun üç test ölçümü** (yukarıda). Yer kamerası testi TartanAviation sunucusunu bekliyor.
 3. **Uzun gerçek dizi.** Tespit ve takip birlikte yalnız 5 saniyelik dizilerde ölçüldü.
 4. **0,1° altı kayma.** İkinci referans olarak manzara izleyicisi yazıldı, testi kaldı.
 5. Kullanıcı testi ve ekran okuyucu denemesi yok.
