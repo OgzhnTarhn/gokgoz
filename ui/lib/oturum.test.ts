@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { neden, saglikMetni } from "./metin.ts";
-import { araliklar, dogrula, kesildi, kareAni, kareNo, kuyruk, saat, sonrakiBilinmeyen, yaylar, yonAdi, type HamIz, type Kimlik, type Oturum } from "./oturum.ts";
+import { adKaymasi, araliklar, dogrula, kesildi, kareAni, kareNo, kuyruk, saat, sonrakiBilinmeyen, yaylar, yonAdi, type HamIz, type Kimlik, type Oturum } from "./oturum.ts";
 
 const iz = (id: number, x: number, durum: Kimlik): HamIz => [id, x, 0, 0, 20 + x, 0, 0, 1, durum, null, null];
 const o: Oturum = {
@@ -87,6 +87,14 @@ test("esit aralikli olmayan karelerde dogru kare ve saat", () => {
 test("gercek kayit kendi ucuslariyla dogrulanmis sayilmaz", () => {
   assert.match(saglikMetni(o.kare[0], false).aciklama, /kendi uçuşlarıyla/);
   assert.match(saglikMetni({ ...o.kare[0], saglik: ["shifted", 0.09, 0] }, false).aciklama, /manzara.*0,09/);
+});
+
+test("yakin cisimlerin adlari ust uste binmez", () => {
+  const o = { genislik: 3840, yukseklik: 2160 } as Oturum;
+  const z = (x: number, y: number) => [1, x, y, 0, 0, 0, 0, 0, "known", null, null] as HamIz;
+  assert.deepEqual(adKaymasi(o, [z(3300, 1720), z(3340, 1740), z(500, 1720)]), [0, 1, 0]);
+  assert.deepEqual(adKaymasi(o, [z(1000, 500), z(1000, 1500)]), [0, 0]);
+  assert.equal(new Set(adKaymasi(o, [z(900, 500), z(900, 500), z(900, 500)])).size, 3);
 });
 
 test("donan canli akis fark edilir", () => {

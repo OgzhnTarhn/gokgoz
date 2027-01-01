@@ -124,6 +124,21 @@ export function sonrakiBilinmeyen(o: Oturum, t: number, incelenen: ReadonlySet<n
   return aday.find((e) => e.t > t + 0.5) ?? aday[0] ?? null;
 }
 
+/** Yakin cisimlerin adlari ust uste binmesin: her ad icin asagi kayma, satir sayisi. */
+export function adKaymasi(o: Oturum, iz: HamIz[]): number[] {
+  const satir = 0.06 * o.yukseklik;
+  const konan: [number, number][] = [];
+  return iz.map((z) => {
+    const x = z[1] + (adSolda(o, z) ? -0.12 : 0.12) * o.genislik;
+    let n = 0;
+    while (konan.some(([a, b]) => Math.abs(a - x) < 0.13 * o.genislik && Math.abs(b - z[2] - n * satir) < satir * 0.99)) n++;
+    konan.push([x, z[2] + n * satir]);
+    return n;
+  });
+}
+
+export const adSolda = (o: Oturum, z: HamIz) => z[1] > o.genislik * 0.75;
+
 /** Canli akis donmus mu? Donmus ekran, bos gokyuzu gibi gorunmemeli. */
 export const kesildi = (o: Oturum, simdi: number) => !!o.canli && simdi - o.canli.son_kare > Math.max(10, 5 * o.adim);
 

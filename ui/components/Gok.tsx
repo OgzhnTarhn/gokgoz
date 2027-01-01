@@ -1,4 +1,4 @@
-import { kuyruk, yonAdi, type Oturum } from "../lib/oturum";
+import { adKaymasi, adSolda, kuyruk, yonAdi, type Oturum } from "../lib/oturum";
 import { Simge } from "./Simge";
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
 /** Kameranin gordugu alan: kalibrasyondan gelen aci izgarasi, izler ve cisimler. */
 export function Gok({ o, i, secili, sec }: Props) {
   const kare = o.kare[i];
+  const kayma = adKaymasi(o, kare.iz);
   const yuzde = (x: number, y: number) => ({ left: `${(100 * x) / o.genislik}%`, top: `${(100 * y) / o.yukseklik}%` });
   return (
     <div className="gok">
@@ -31,11 +32,11 @@ export function Gok({ o, i, secili, sec }: Props) {
           const ad = c.derece % 90 === 0 && c.tur === "az" ? ` ${yonAdi(c.derece)}` : "";
           return <span key={c.tur + c.derece} className={`derece ${c.tur}`} style={yer}>{c.derece}°{ad}</span>;
         })}
-        {kare.iz.map((z) => (
+        {kare.iz.map((z, n) => (
           <button key={z[0]} type="button" tabIndex={-1} aria-pressed={secili === z[0]} onClick={() => sec(z[0])}
-            className={`cisim ${z[1] > o.genislik * 0.75 ? "sol" : ""}`} style={yuzde(z[1], z[2])}>
+            className={`cisim ${adSolda(o, z) ? "sol" : ""}`} style={yuzde(z[1], z[2])}>
             <Simge durum={z[8]} />
-            <span className="ad">{z[9] ?? `İz ${z[0]}`}</span>
+            <span className="ad" style={{ translate: `0 ${kayma[n] * 1.3}em` }}>{z[9] ?? `İz ${z[0]}`}</span>
           </button>
         ))}
       </div>
