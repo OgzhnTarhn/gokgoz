@@ -1,10 +1,28 @@
 # GÖKGÖZ
 
+[English](README.en.md)
+
 Gökyüzüne bakan bir kameranın yönünü, konumunu yayınlayan uçaklardan (ADS-B) kendisi bulan ve **ne zaman yanıldığını
 söyleyen** gözetleme sistemi. Yalnız algılar ve izler; angajman ya da karıştırma işlevi yoktur.
 
 > **Neyin gerçek olduğu.** Uçak yolları gerçek Ankara trafiği. Kamera ve tespitleri benzetim. Dedektör deneyi gerçek
 > görüntüde (AOT). Kendi kameramızla saha kaydı **henüz yok**. Drone ile hiçbir ölçüm yapılmadı.
+
+![Operatör ekranı: konum yayınlamayan bir cisim, kararın gerekçesi, zaman şeridi ve olaylar](docs/ekran.jpg)
+
+*Demo oturumu: uçak yolları gerçek, kamera ve tespitler benzetim. Kahverengi bant uçuş verisinin kesildiği, kırmızı bant
+sistemin kameranın kaydığını anladığı süredir.*
+
+## Neler yapar
+
+| Parça | Ne yapar | Nerede denendi |
+|---|---|---|
+| Kalibrasyon | Kamera yönünü uçaklardan bulur, belirsizse reddeder | Gerçek yörünge, benzetim kamera |
+| Sağlık izleme | Kameranın kaydığını geçen uçuşlardan anlar | Gerçek yörünge, benzetim kayma |
+| Tespit ve takip | Birkaç piksellik cisimleri bulur ve izler | Havadan çekilmiş gerçek görüntü |
+| Kimlik | Cismi yayın yapan uçakla eşler; olmuyorsa nedenini yazar | Benzetim; geçmiş uçuş verisiyle oynatma |
+| `gokgoz isle` | Sabit kamera videosundan kalibrasyon ve ekran oturumu çıkarır | Bir saatlik **yapay** 4K video |
+| `gokgoz canli` | Aynı işi canlı kamerada yapar | Kayıtlı tespitler gerçek zamanda oynatıldı; **gerçek kamera yok** |
 
 ## Soru
 
@@ -96,6 +114,9 @@ docker compose up --build
 
 Sonra <http://127.0.0.1:8080>. Kısayollar: `B` sonraki bilinmeyen cisim, `O` oynat ya da duraklat.
 
+Kendi videonu işlemek ya da kamerayı canlı izlemek için adımlar, güvenlik ve gizlilik kuralları
+[docs/SAHA_KAYDI.md](docs/SAHA_KAYDI.md) içindedir. Kamera yalnız gökyüzünü görmeli; canlı ekran yalnız aynı bilgisayardan açılır.
+
 Geliştirme:
 
 ```powershell
@@ -124,13 +145,14 @@ C++ testleri: önce `docker build -t gokgoz-cpp -f docker/cpp.Dockerfile docker`
   2 mrad'ı aşan çözüm reddediliyor ([ADR 5](docs/adr/0005-guven-esigi.md)); bu yönlerde daha uzun kayıt gerekir.
 - Tespit ve takip gerçek görüntüde birlikte yalnız 5 saniyelik, havadan çekilmiş dizilerde ölçüldü; 46 hedefin 14'ü
   izlenemedi ([ADR 6](docs/adr/0006-gercek-dizide-takip.md)). T-a ve T-b benzetim tespitleriyledir.
+- Canlı izleme gerçek kamerayla denenmedi. Uçuş verisi en sık 15 saniyede bir gelir; kesinti sırasında ilk kez görülen bir uçak
+  kısa süre "bilinmeyen" görünebilir ([ADR 14](docs/adr/0014-canli.md)).
 - Tek kamera uzaklık ölçemez. Uzaklık yalnız uçağın kendi yayınından gelir.
 - "Bilinmeyen cisim", yalnız "bu yönde yayın yapan uçak bulunamadı" demektir. Sistem kuşu ayırt etmez, yalnız
   keskin dönüşü bildirir ([ADR 13](docs/adr/0013-hareket-ipucu.md)); yer kamerası
   doğrulama setinde dedektör kuşların %96'sına da tepki verdi.
-- Saha adımları: [docs/SAHA_KAYDI.md](docs/SAHA_KAYDI.md).
 
 ## Atıf ve lisans
 
 Uçak verisi [adsb.lol](https://www.adsb.lol/) (ODbL 1.0). Görüntüler Airborne Object Tracking (CDLA-Permissive-1.0).
-Ayrıntı ve önceki çalışmalar: [docs/LISANSLAR.md](docs/LISANSLAR.md), [docs/arastirma/A_akademik.md](docs/arastirma/A_akademik.md).
+Depo için henüz lisans seçilmedi. Ayrıntı ve önceki çalışmalar: [docs/LISANSLAR.md](docs/LISANSLAR.md), [docs/arastirma/A_akademik.md](docs/arastirma/A_akademik.md).
