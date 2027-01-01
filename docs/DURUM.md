@@ -35,6 +35,14 @@ yön hatası 0,31 mrad. Boyutu en az 4 piksel olan uçak örneklerinin %95'i bul
 bölgede, hata medyanı 1,19 mrad. İşlem 325 saniye sürdü. Gökyüzü ve uçak lekeleri yapay olduğundan bu bir saha başarısı değildir;
 parçaların uçtan uca doğru bağlandığını gösterir.
 
+Sonradan yaklaşan uçakların uzun izlerinin "düzgün değil" diye atıldığı bulundu ve düzeltildi. Aynı kayıtlı tespitlerle 28 uçuş
+eşleşiyor, yanlış 0, medyan yön hatası 0,30 mrad. Hata bu videoda görülüp düzeltildiği için bu sayı bağımsız bir ölçüm değildir.
+
+Canlı ekran 2027-01-01'de tarayıcıda denendi: aynı videonun kayıtlı tespitleri ve geçmiş uçuş verisi gerçek zamanda oynatıldı;
+kamera ve dedektör devrede değildi. Uçuş verisi her 5 dakikada 45 saniye kesilince gerçek uçakların "bilinmeyen" göründüğü süre
+126 saniyeden 56 saniyeye indi (yaklaşık 3150 iz saniyesi içinde). Kalanın 37 saniyesi geçmiş veride konumu tekrarlanan bir uçak,
+gerisi kesinti sırasında ilk kez görülen ya da verisi geç gelen uçaklar.
+
 Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğuşma izi bırakan yüksek uçaklar ve model kuşların
 %96'sına da tepki veriyor. Manzara testinde en az bir kamera yeterli gündüz karesi olmadığı için kurulamıyor; başarısız sayılacak.
 
@@ -49,7 +57,7 @@ Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğ
 | Kalibrasyonu dedektörün ölçülmüş başarısına bağlama (ADR 10) | kod ve ölçüt hazır, **ölçülmedi** | `uv run python tools/kalibrasyon_olcum.py zincir --is 2`; sonra `--bolum yon`, gerekirse `--bolum sure` |
 | Saha hatasını ayrılan uçakla ölçme (ADR 11) | kod ve ölçüt hazır, `isle` raporunda | Tek yapay videoda 24/24 uçak bölge içinde; V-a kararı için dört video gerekir |
 | Seyrek gelen uçuş verisi | `gokgoz.traffic`: konum hızıyla ileri taşınır, belirsizliği yaşıyla büyür; 45 sn'den yaşlısı kullanılmaz. Yalnız birim testi var | Canlı komuta bağlandı; manevra payı gerçek trafikte ölçülmedi |
-| Canlı izleme (ADR 14) | `gokgoz canli`: kamera, tespit, takip, kimlik, sağlık ve yerel ekran tek komutta; yalnız birim testi var | Gerçek kamera ister; L-a ve L-b ölçülmedi |
+| Canlı izleme (ADR 14) | `gokgoz canli`: kamera, tespit, takip, kimlik, sağlık ve yerel ekran tek komutta; birim testi ve kayıtlı tespitlerle ekran denemesi var | Gerçek kamera ister; L-a ve L-b ölçülmedi |
 | Kuş ayrımı yerine hareket ipucu (ADR 13) | Ekran "keskin dönüyor" ya da "düz ilerliyor" der, kuş kararı vermez; yalnız birim testi var | `uv run python tools/kalibrasyon_olcum.py hareket --deneme 40 --is 2`; kuş tarafı saha kaydı ister |
 | Küçük uçakları takipte kurtarma (ADR 12) | `gokgoz.weaklink` hazır, **kapalı ve ölçülmedi**; `isle --izleyici seyrek` ile denenir | Saha videosu testinden ve ADR 10 ölçümünden sonra: `uv run python tools/kalibrasyon_olcum.py zincir --is 2 --izleyici seyrek` |
 
