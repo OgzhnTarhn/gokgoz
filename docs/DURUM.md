@@ -1,6 +1,6 @@
 # Durum
 
-Güncelleme: 2026-12-31. Yeni sohbet buradan başlasın. Kapsam `docs/KAPSAM.md`, ölçütler `docs/adr/`, sayılar README tablosu.
+Güncelleme: 2027-01-01. Yeni sohbet buradan başlasın. Kapsam `docs/KAPSAM.md`, ölçütler `docs/adr/`, sayılar README tablosu.
 
 | Faz | Durum | Kanıt |
 |---|---|---|
@@ -48,7 +48,7 @@ Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğ
 
 Ölçümden sonra eklenen, yalnız birim testi olan özellikler: `isle` çekim sırasında kameranın oynadığını manzaradan anlar
 (`--manzara`), güvenilir kayıt için ekran oturumu yazar; arayüz bu dosyayı açar ve gerçek kaydı benzetimden ayırır.
-`tools/demo_uret.py` açı ızgarasını artık ortak modülden alır; demo bu değişiklikten sonra yeniden üretilmedi.
+Demo 2027-01-01'de yeniden üretildi: `tools/demo_uret.py` artık ekranla aynı ortak çekirdeği kullanır, hareket ipucu da demoda.
 
 ## Üçüncü tur: benzetimi gerçeğe yaklaştırma
 
