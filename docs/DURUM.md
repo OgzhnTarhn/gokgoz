@@ -20,14 +20,20 @@ düzeltilmiş hâliyle canlı deneme 5 dakikadır, 2 saatlik koşu tekrarlanmad�
 
 ## İkinci tur: kod hazır, test ölçümleri yapılmadı
 
-Ölçümler bilgisayarı yorduğu için yarıda durduruldu. Üç test setinde de sonuç görülmedi, yani hepsi hâlâ kullanılabilir.
+Ölçümler bilgisayarı yorduğu için yarıda durduruldu. 2027-01-01'de saha videosunun dört denemesinden biri koşuldu (aşağıda);
+manzara ve yer kamerası test setlerinde sonuç görülmedi.
 Komutlar **tek tek** çalıştırılmalı.
 
 | İş | Şimdiye kadar | Kalan komut |
 |---|---|---|
-| Saha videosu işleyicisi (`gokgoz isle`, ADR 7) | Birim testleri geçti; dört deneme videosu `data/saha_sentetik/` altında (22 GB) hazır | `uv run python tools/saha_video.py olc` |
+| Saha videosu işleyicisi (`gokgoz isle`, ADR 7) | Dört yapay videodan **biri** koşuldu, sonuç aşağıda; F-a ve F-b dördünü ister, karar verilmedi | `uv run python tools/saha_video.py olc` |
 | Manzaradan kayma (ADR 8) | Ayar kameralarında (4) hata medyanı 0,14 px, bulma en az %98,75; alarm en çok 30 günde 1,25, sınır 1. En oynak kamerada görüntü adım adım kayıyor, büyük olasılıkla kamera gerçekten oynamış | `uv run python tools/manzara_olcum.py test` |
 | Dedektör yer kamerasında (ADR 9) | Doğrulama setinde uçak ve helikopter: havadan eğitilen %43, ek eğitimli %55, top-hat %15 | `uv run python tools/yer_deney.py olc --bolum test` |
+
+Saha videosu kısa denemesi (1 saatlik yapay 4K video, 0 numara): kalibrasyon güvenilir, 26 uçuş eşleşti, yanlış eşleşme 0, medyan
+yön hatası 0,31 mrad. Boyutu en az 4 piksel olan uçak örneklerinin %95'i bulundu. Ayrılan uçak denetiminde 24 uçağın 24'ü beklenen
+bölgede, hata medyanı 1,19 mrad. İşlem 325 saniye sürdü. Gökyüzü ve uçak lekeleri yapay olduğundan bu bir saha başarısı değildir;
+parçaların uçtan uca doğru bağlandığını gösterir.
 
 Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğuşma izi bırakan yüksek uçaklar ve model kuşların
 %96'sına da tepki veriyor. Manzara testinde en az bir kamera yeterli gündüz karesi olmadığı için kurulamıyor; başarısız sayılacak.
@@ -41,7 +47,7 @@ Yer kamerası doğrulamasından iki not: kaçan uçakların neredeyse hepsi yoğ
 | İş | Durum | Kalan |
 |---|---|---|
 | Kalibrasyonu dedektörün ölçülmüş başarısına bağlama (ADR 10) | kod ve ölçüt hazır, **ölçülmedi** | `uv run python tools/kalibrasyon_olcum.py zincir --is 2`; sonra `--bolum yon`, gerekirse `--bolum sure` |
-| Saha hatasını ayrılan uçakla ölçme (ADR 11) | kod ve ölçüt hazır, `isle` raporunda | V-a, saha videosu testinin raporlarından okunur |
+| Saha hatasını ayrılan uçakla ölçme (ADR 11) | kod ve ölçüt hazır, `isle` raporunda | Tek yapay videoda 24/24 uçak bölge içinde; V-a kararı için dört video gerekir |
 | Seyrek gelen uçuş verisi | `gokgoz.traffic`: konum hızıyla ileri taşınır, belirsizliği yaşıyla büyür; 45 sn'den yaşlısı kullanılmaz. Yalnız birim testi var | Canlı komuta bağlandı; manevra payı gerçek trafikte ölçülmedi |
 | Canlı izleme (ADR 14) | `gokgoz canli`: kamera, tespit, takip, kimlik, sağlık ve yerel ekran tek komutta; yalnız birim testi var | Gerçek kamera ister; L-a ve L-b ölçülmedi |
 | Kuş ayrımı yerine hareket ipucu (ADR 13) | Ekran "keskin dönüyor" ya da "düz ilerliyor" der, kuş kararı vermez; yalnız birim testi var | `uv run python tools/kalibrasyon_olcum.py hareket --deneme 40 --is 2`; kuş tarafı saha kaydı ister |
