@@ -1,4 +1,4 @@
-"""docs/sonuclar altindaki olcumlerden README sonuc tablosunu uretir.
+"""docs/sonuclar altindaki olcumlerden iki README'nin sonuc tablosunu uretir.
 
 Tablo elle yazilmaz; olcum degisince belge de degisir. `--denetle` fark varsa hata verir.
 Ornek: uv run python tools/sonuc_tablosu.py
@@ -11,6 +11,43 @@ from pathlib import Path
 
 SONUC = Path("docs/sonuclar")
 BAS, SON = "<!-- sonuc:bas -->", "<!-- sonuc:son -->"
+
+
+# Uzun ifade once gelir; cevrilmemis satir kalirsa ingilizce() hata verir.
+CEVIRI = {
+    "3 saatte kamera yönü hatası": "Camera pointing error after 3 hours",
+    "Uçuşların %10'u sahte konumlu": "10% of flights broadcast a false position",
+    "Bildirilen %95 bölgenin gerçek kapsaması": "True coverage of the reported 95% region",
+    "0,5° kaymayı fark etme; yanlış alarm": "Noticing a 0.5° shift; false alarms",
+    "Güvenilir denen çözümde 5 mrad üstü hata": "Errors above 5 mrad among trusted solutions",
+    "Eşiğin koruduğu 3 saatlik çözüm": "3-hour solutions kept by the threshold",
+    "Dedektör, klasik yönteme göre (test seti)": "Detector vs. classical method (test set)",
+    "4 piksel sabit etiket kaymasının bedeli": "Cost of a constant 4 px label shift",
+    "16 piksel sabit etiket kaymasının bedeli": "Cost of a constant 16 px label shift",
+    "Etiketi tepeye oturtmanın geri kazandırdığı": "Loss recovered by snapping labels to peaks",
+    "Kimliği hiç değişmeden izlenen uçak": "Aircraft tracked without an identity switch",
+    "Filtrenin dürüstlüğü (NEES / serbestlik)": "Filter consistency (NEES / degrees of freedom)",
+    "Gerçek dizide takip, tek kareye göre (test)": "Tracking vs. single frames, real sequences (test)",
+    "Gerçek dizide tek kimlikle izlenen hedef": "Targets kept under one identity, real sequences",
+    "C++ ile Python farkı": "C++ vs. Python difference",
+    "2448x2048 kare, 4 çekirdek, p95": "2448x2048 frame, 4 cores, p95",
+    "tam model": "full model", "hızlı model": "fast model", "üst sınır": "upper bound",
+    "**tutmadı**": "**failed**", "geçti": "passed", "medyan": "median", "merkez": "centre",
+    "köşe": "corner", "kuzey": "north", "güney": "south", "çözümde": "solutions,",
+    "en az": "at least", "puan fark": "points", "puan": "points", "uçak": "aircraft",
+    "gün": "days", " ve ": " vs. ",
+}  # fmt: skip
+
+
+def ingilizce(satir):
+    """Turkce tablo satirini cevirir; sayi yazimini da Ingilizceye uydurur."""
+    for tr, en in CEVIRI.items():
+        satir = satir.replace(tr, en)
+    satir = re.sub(r"(\d),(\d)", r"\1.\2", satir)
+    satir = re.sub(r"%(\d[\d.]*(?:-\d+)?)", r"\1%", satir)
+    if kalan := re.search("[çğıöşüÇĞİÖŞÜ]", satir):
+        raise SystemExit(f"cevirisi eksik satir ({kalan[0]!a}): {satir!a}")
+    return satir
 
 
 def s(v, n=2):
@@ -112,14 +149,21 @@ def main():
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument("--denetle", action="store_true")
     denetle = a.parse_args().denetle
-    tablo = "\n".join(["| Kod | Ölçüm | Ölçüt | Sonuç | |", "|---|---|---|---|---|", *satirlar()])
-    yol = Path("README.md")
-    eski = yol.read_text(encoding="utf-8")
-    yeni = re.sub(f"{BAS}.*?{SON}", lambda _: f"{BAS}\n{tablo}\n{SON}", eski, flags=re.S)
-    if denetle and yeni != eski:
-        raise SystemExit("README tablosu ölçümlerle uyuşmuyor: tools/sonuc_tablosu.py çalıştırın")
-    yol.write_text(yeni, encoding="utf-8", newline="\n")
-    print(f"{len(satirlar())} satır yazıldı".encode("ascii", "replace").decode())
+    tr = satirlar()
+    dosyalar = {
+        "README.md": ("| Kod | Ölçüm | Ölçüt | Sonuç | |", tr),
+        "README.en.md": ("| Code | Measurement | Criterion | Result | |", map(ingilizce, tr)),
+    }
+    for ad, (baslik, govde) in dosyalar.items():
+        yol, tablo = Path(ad), "\n".join([baslik, "|---|---|---|---|---|", *govde])
+        eski = yol.read_text(encoding="utf-8")
+        yeni = re.sub(f"{BAS}.*?{SON}", lambda _, t=tablo: f"{BAS}\n{t}\n{SON}", eski, flags=re.S)
+        if denetle and yeni != eski:
+            raise SystemExit(
+                f"{ad} tablosu olcumlerle uyusmuyor: tools/sonuc_tablosu.py calistirin"
+            )
+        yol.write_text(yeni, encoding="utf-8", newline="\n")
+    print(f"{len(tr)} satir, {len(dosyalar)} dosya")
 
 
 if __name__ == "__main__":
