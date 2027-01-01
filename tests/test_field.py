@@ -48,7 +48,9 @@ def test_process_gives_trusted_calibration():
     d = np.pi / 180
     hfov = 2 * np.arctan(1920 / 3014)
     r = process(det, T0, 3840, 2160, P[0] + 5 * d, P[1] - 2 * d, hfov, flights, 900.0)
-    assert r.trusted and len(r.calibration.used) >= 3
+    assert r.trusted
+    # Yaklasan ucagin izi goruntude hizlanir; bu egrilik yuzunden atilmamali.
+    assert sorted(f for _, f in r.calibration.used) == [f"F{i}" for i in range(8)]
     assert np.median(pointing_error(r.calibration.p, P, 3840, 2160)) < 2.5e-3
     text = json.dumps(r.report())
     assert not any(k in text for k in ("lat", "lon", "konum"))

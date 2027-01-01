@@ -55,5 +55,13 @@ def test_static_hot_spot_rejected():
     assert build_tracks(frames, W, H) == []
 
 
+def test_erratic_motion_is_still_rejected():
+    rng = np.random.default_rng(2)
+    head = np.cumsum(rng.normal(0, 0.35, 200))
+    px = [1900, 1000] + np.cumsum(np.column_stack([np.cos(head), np.sin(head)]) * 12, axis=0)
+    frames = [(float(k), np.array([[*q, 0.9]])) for k, q in enumerate(px)]
+    assert all(len(trk.t) < 60 for trk in build_tracks(frames, W, H))
+
+
 def test_empty_input():
     assert build_tracks([], W, H) == []

@@ -27,11 +27,16 @@ def _fit_residuals(t: np.ndarray, px: np.ndarray, degree: int) -> np.ndarray:
     return np.hypot(rx, ry)
 
 
+def _degree(t: np.ndarray) -> int:
+    """Egri derecesi: yaklasan ucagin yolu goruntude uzadikca daha cok bukulur."""
+    return int(min(2 + (t[-1] - t[0]) // 20.0, 9, max(2, len(t) // 8)))
+
+
 def _smooth(
     t: np.ndarray, px: np.ndarray, min_samples: int
 ) -> tuple[np.ndarray, np.ndarray] | None:
     """Duzgun olmayan izi eler; kalan ornekleri dondurur, reddedilirse None."""
-    degree = 5 if (t[-1] - t[0]) > 60.0 else 2
+    degree = _degree(t)
     res = _fit_residuals(t, px, degree)
     mad = float(np.median(np.abs(res - np.median(res))))
     keep = res <= max(4.0 * _MAD_SCALE * mad, 3.0)
