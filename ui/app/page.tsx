@@ -8,6 +8,15 @@ import { DURUM, neden, olayMetni, s0, s1, s2, saglikMetni, yer } from "../lib/me
 import { dogrula, kareAni, kareNo, kesildi, saat, sonrakiBilinmeyen, type Oturum } from "../lib/oturum";
 
 const HIZLAR = [1, 10, 60];
+/** Olay satirinin rengi ve simgesi; burada olmayan durumlar olumludur. */
+const SIMGE: Record<string, ["unknown" | "ambiguous", "kotu" | "ambiguous"]> = {
+  unknown: ["unknown", "kotu"],
+  shifted: ["unknown", "kotu"],
+  ambiguous: ["ambiguous", "ambiguous"],
+  unverified: ["ambiguous", "ambiguous"],
+  suspect: ["ambiguous", "ambiguous"],
+  koptu: ["ambiguous", "ambiguous"],
+};
 
 export default function Sayfa() {
   const [o, setO] = useState<Oturum | null>(null);
@@ -213,7 +222,7 @@ function Ekran({ o, kesik, hata, dosyaAc }: { o: Oturum; kesik: boolean; hata: s
               {o.canli && !izle && <button type="button" onClick={() => { setOynuyor(false); setIzle(true); }}>Canlıya dön</button>}
               <button type="button" onClick={() => setHiz(HIZLAR[(HIZLAR.indexOf(hiz) + 1) % HIZLAR.length])}>Hız: {hiz} kat</button>
               <button type="button" className="ana" disabled={!siradaki} onClick={bilinmeyeneGit}>
-                {siradaki ? "Sonraki bilinmeyen cisme git" : "Bütün bilinmeyenler incelendi"}
+                {siradaki ? "Sonraki bilinmeyen cisme git" : incelenen.size === 0 ? "Bilinmeyen cisim yok" : "Bütün bilinmeyenler incelendi"}
               </button>
             </div>
           </div>
@@ -270,12 +279,13 @@ function Ekran({ o, kesik, hata, dosyaAc }: { o: Oturum; kesik: boolean; hata: s
 
           <section aria-labelledby="b-olay">
             <h2 id="b-olay">Olaylar</h2>
+            {o.olay.length === 0 && <p className="bos">{o.canli ? "Henüz olay yok. Bilinmeyen cisim, uçuş verisi kesintisi ve kamera kayması burada listelenir." : "Bu oturumda olay yok."}</p>}
             <ul className="liste">
-              {o.olay.map((e) => (
+              {(o.canli ? o.olay.toReversed() : o.olay).map((e) => (
                 <li key={`${e.t}-${e.tur}-${e.iz ?? ""}`}>
                   <button type="button" className="satir" onClick={() => git(e.t, e.iz)}>
-                    <span className={e.durum === "unknown" || e.durum === "shifted" ? "unknown" : e.durum === "koptu" ? "ambiguous" : "known"}>
-                      <Simge durum={e.durum === "unknown" || e.durum === "shifted" ? "kotu" : e.durum === "koptu" ? "ambiguous" : "iyi"} />
+                    <span className={SIMGE[e.durum]?.[0] ?? "known"}>
+                      <Simge durum={SIMGE[e.durum]?.[1] ?? "iyi"} />
                     </span>
                     <span><strong>{saat(o, e.t)}</strong> {olayMetni(e)}{e.iz !== undefined && incelenen.has(e.iz) && ", incelendi"}</span>
                   </button>
