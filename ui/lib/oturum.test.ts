@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { neden, saglikMetni } from "./metin.ts";
 import { adKaymasi, araliklar, dogrula, kesildi, kareAni, kareNo, kuyruk, saat, sonrakiBilinmeyen, yaylar, yonAdi, type HamIz, type Kimlik, type Oturum } from "./oturum.ts";
+import { yer } from "./metin.ts";
 
 const iz = (id: number, x: number, durum: Kimlik): HamIz => [id, x, 0, 0, 20 + x, 0, 0, 1, durum, null, null];
 const o: Oturum = {
@@ -95,6 +96,12 @@ test("yakin cisimlerin adlari ust uste binmez", () => {
   assert.deepEqual(adKaymasi(o, [z(3300, 1720), z(3340, 1740), z(500, 1720)]), [0, 1, 0]);
   assert.deepEqual(adKaymasi(o, [z(1000, 500), z(1000, 1500)]), [0, 0]);
   assert.equal(new Set(adKaymasi(o, [z(900, 500), z(900, 500), z(900, 500)])).size, 3);
+});
+
+test("kuzey 360 degil 0 derece yazilir", () => {
+  const z = (az: number) => [1, 0, 0, az, 12, 0, 0, 0, "known", null, null] as HamIz;
+  assert.equal(yer(z(359.7)), "0° kuzey, 12° yukarıda");
+  assert.equal(yer(z(359.4)), "359° kuzey, 12° yukarıda");
 });
 
 test("donan canli akis fark edilir", () => {

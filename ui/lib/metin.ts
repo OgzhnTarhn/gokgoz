@@ -20,7 +20,7 @@ const NEDEN: Record<Kimlik, string> = {
   ambiguous: "Bu yönde birden çok uçak var, hangisi olduğu ayırt edilemiyor.",
   unverified: "Kamera kaymış. Eşleşme bulunamaması cismin bilinmediğini göstermez.",
   pending: "Karar için birkaç ölçüm daha gerekiyor.",
-  no_adsb: "Uçuş verisi kesik, bu yüzden karşılaştırma yapılamıyor.",
+  no_adsb: "Güncel uçuş verisi yok, bu yüzden karşılaştırma yapılamıyor.",
 };
 
 const HAREKET: Record<NonNullable<Hareket>, string> = {
@@ -34,7 +34,7 @@ export function neden(durum: Kimlik, saglik: Kare["saglik"][0], hareket?: Hareke
   return `${NEDEN.unknown} ${hareket ? HAREKET[hareket] : "Kuş da olabilir, sistem ayırt edemez."} ${saglik === "ok" ? "Kamera yönü son uçuşlarla doğrulandı." : "Kamera yönü henüz doğrulanmadı, temkinli yorumlayın."}`;
 }
 
-export const yer = (z: HamIz) => `${s0(z[3])}° ${yonAdi(z[3])}, ${s0(z[4])}° yukarıda`;
+export const yer = (z: HamIz) => `${s0(((Math.round(z[3]) % 360) + 360) % 360)}° ${yonAdi(z[3])}, ${s0(z[4])}° yukarıda`;
 
 export function olayMetni(e: Olay): string {
   if (e.tur === "adsb") return e.durum === "koptu" ? "Uçuş verisi kesildi" : "Uçuş verisi geri geldi";
