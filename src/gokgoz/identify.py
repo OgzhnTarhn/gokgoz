@@ -44,6 +44,7 @@ class Identifier:
         self.sigma_latency = sigma_latency
         self._avg: dict[tuple[str, str], float] = {}
         self._updates: dict[str, int] = {}
+        self._named: dict[str, str] = {}  # izin son taninan ucagi
 
     def update(
         self,
@@ -62,6 +63,7 @@ class Identifier:
         alive = set(ids)
         self._updates = {k: v for k, v in self._updates.items() if k in alive}
         self._avg = {k: v for k, v in self._avg.items() if k[0] in alive}
+        self._named = {k: v for k, v in self._named.items() if k in alive}
         stale = adsb_time is None or (t - adsb_time) > self.stale_s
         if stale:
             aircraft = []  # Bayat konumla kanit biriktirilmez.
@@ -155,9 +157,13 @@ class Identifier:
             elif i in assigned:
                 icao, dist = assigned[i]
                 result[tid] = Identity("known", icao, dist, updates)
+                self._named[tid] = icao
             elif best_avg[i] < self.gate:
                 # Aday var ama hangisi oldugu belli degil: bilinmeyen cisim iddiasi yapilmaz.
                 result[tid] = Identity("ambiguous", None, best_avg[i], updates)
+            elif tid in self._named and self._named[tid] not in icaos:
+                # Taninan ucagin kendi verisi kesildi; cisim bilinmeyene donusmedi.
+                result[tid] = Identity("no_adsb", None, best_avg[i], updates)
             else:
                 status = "unknown" if calibrated else "unverified"
                 result[tid] = Identity(status, None, best_avg[i], updates)

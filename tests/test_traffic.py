@@ -77,6 +77,20 @@ def test_lost_feed_is_reported_as_missing_data():
     assert status[50.0] == "no_adsb"
 
 
+def test_known_aircraft_that_leaves_the_feed_is_not_unknown():
+    """Veri akisi surerken tek ucagin konumu eskirse iddia geri cekilir, alarm verilmez."""
+    tr = LiveTraffic(SITE)
+    ident = tr.identifier()
+    tr.add([row(0.0)], 0.0)
+    status = {}
+    for t in np.arange(0.0, 90.0):
+        if t and t % 15 == 0:
+            tr.add([row(t, "def456", lat=41.0)], t)  # baska ucak; akis canli
+        status[t] = ident.update(t, [track(t)], tr.at(t), tr.received_t)[1].status
+    assert status[40.0] == "known"
+    assert {status[t] for t in np.arange(47.0, 90.0)} == {"no_adsb"}
+
+
 def test_turning_aircraft_gets_more_room():
     straight, turning = LiveTraffic(SITE), LiveTraffic(SITE)
     for tr in (straight, turning):
